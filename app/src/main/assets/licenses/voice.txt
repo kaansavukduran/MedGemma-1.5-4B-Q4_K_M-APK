@@ -1,0 +1,22 @@
+Turkish speech synthesis
+
+eSpeak NG 212928b394a96e8fd2096616bfd54e17845c48f6
+https://github.com/espeak-ng/espeak-ng
+Copyright Jonathan Duddington, Reece H. Dunn and eSpeak NG contributors.
+Bundled synchronous synthesizer, Turkish dictionary, male3 voice and phonetic resources.
+GPL-3.0-or-later (espeak-ng.txt). Unicode data terms in unicode.txt.
+Complete source acquisition and build instructions in scripts/voice.sh.
+
+ONNX Runtime Android 1.22.0
+https://github.com/microsoft/onnxruntime
+MIT (onnxruntime.txt), dependency notices in onnx-third-party.txt.
+
+Optional user-supplied Turkish DFKI voice
+https://huggingface.co/rhasspy/piper-voices/tree/787e2bde51f316fdd6727dbe37b765f37c766413/tr/tr_TR/dfki/medium
+A numeric IPA input lookup table is generated from the published interface.
+Neither acoustic weights nor recording samples are included.
+DFKI OT recordings, Copyright 2009 DFKI GmbH, CC BY-NC-SA 4.0:
+https://github.com/marytts/dfki-ot-data
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+Base: nl_BE-rdh-medium (CC0 recordings). Dataset terms do not grant
+a separate license to redistribute model weights.
