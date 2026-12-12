@@ -1,0 +1,37 @@
+name: Publish signed Android beta
+on:
+  push:
+    branches: ['signed/v*']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Restore public Whisper asset and verify the signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#signed/}"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]]
+          apk="Saglik-Dostum-${tag#v}-arm64-v8a.apk"
+          curl --retry 4 -fsSL 'https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin' -o whisper.bin
+          echo "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe  whisper.bin" | sha256sum -c -
+          cat signed/start whisper.bin signed/end > "$apk"
+          cp "signed/$apk.sha256" .
+          sha256sum -c "$apk.sha256"
+          tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$tools" verify --print-certs "$apk" > cert.txt
+          grep -q '6736a82e90f437bae3757671702db1df53fd8343ac2c01dbc7253093cba66fed' cert.txt
+      - name: Publish beta from the tested source revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#signed/}"
+          apk="Saglik-Dostum-${tag#v}-arm64-v8a.apk"
+          gh release create "$tag" --prerelease --target "$(cat signed/commit)" --title "Sağlık Dostum $tag" --notes-file signed/notes.md "$apk" "$apk.sha256"
