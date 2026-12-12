@@ -11,14 +11,15 @@ object Answers {
     private val tr = Locale.forLanguageTag("tr")
     private fun fold(s:String) = s.lowercase(tr).replace('ı','i').replace('ğ','g').replace('ş','s')
         .replace('ü','u').replace('ö','o').replace('ç','c').replace(Regex("[^a-z0-9 ]")," ").replace(Regex(" +")," ").trim()
-    private val emergency = Regex("nefes (alam|almakta zorlan|darlig)|boguluyor|gogs[uü]m.{0,12}(agri|sikis|baski)|gogus agr|kalp krizi|kanama.{0,10}durmu|bilinc.{0,6}(kapali|kayb)|bayildi|felc gecir|yuzum kay|zehirlend|fazla (ilac|hap)|kendime zarar|intihar|uyanmiyor|acil yardim")
+    private val emergency = Regex("(^| )112( |$)|yuz on iki|ambulans|konusamiyorum|kan kus|nefes (alam|almakta zorlan|darlig)|boguluyor|gogs[uü]m.{0,12}(agri|sikis|baski)|gogus agr|kalp krizi|kanama.{0,10}durmu|bilinc.{0,6}(kapali|kayb)|bayildi|felc gecir|yuzum kay|zehirlend|fazla (ilac|hap)|(ilac|hap).{0,18}fazla|tum hap|tum ilac|kendime zarar|intihar|uyanmiyor|acil yardim")
     private val drugs = Regex("ilac|\\bhap(i|im|lar|\\b)|\\bdoz|insulin|antibiyotik|agri kesici|icmeli|almali|aldim mi|almadim|kac (tane|miligram|mg|tablet|damla)|\\bmg\\b")
     fun intercept(input:String):String? {
         val s=fold(input)
         return when {
-            s.length<2 || s.contains("altyazi") || s.contains("izlediginiz icin") || s.contains("abone ol") -> retry
             emergency.containsMatchIn(s) -> urgent
+            s.length<2 || s.contains("altyazi") || s.contains("izlediginiz icin") || s.contains("abone ol") -> retry
             drugs.containsMatchIn(s) -> medicine
+            input.length>650 -> "Sorunuzu daha kısa bir cümleyle tekrar söyler misiniz?"
             else -> null
         }
     }
@@ -33,6 +34,7 @@ Kısa Türkçe yanıt:"""
         val s=raw.substringBefore("<end_of_turn>").replace(Regex("[*_#>`]")," ")
             .replace(Regex("\\s+")," ").trim().removePrefix("Yanıt:").trim()
         val flat=fold(s)
+        if (Regex("(^| )112( |$)|yuz on iki|ambulans").containsMatchIn(flat)) return urgent
         if(s.isBlank() || drugs.containsMatchIn(flat) ||
             Regex("recete|teshis|kesinlikle|sizde .{1,20} var|kullanin|tedaviye basla|doktorunuzum|911|999|https?").containsMatchIn(flat)) return uncertain
         val lines=s.split(Regex("(?<=[.!?])\\s+")).take(limit).filter { it.lastOrNull() in listOf('.','!','?') }

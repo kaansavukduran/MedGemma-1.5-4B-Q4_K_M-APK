@@ -19,6 +19,12 @@ class Session(private val app:Application):AndroidViewModel(app) {
     private val out=Output()
     private val history=ArrayDeque<Pair<String,String>>()
     private var last=""
+    // Keep only the previous reply in RAM. A replay never sends another model request.
+    private val previousPcm=mutableListOf<ShortArray>()
+    private fun clearPcm() {
+        previousPcm.forEach { it.fill(0) }
+        previousPcm.clear()
+    }
     @Volatile private var id=0L
     private var working by mutableStateOf(false)
     var mode by mutableStateOf(Mode.READY)
@@ -37,12 +43,13 @@ class Session(private val app:Application):AndroidViewModel(app) {
     fun save() {
         prefs.edit().putInt("speed",speed).putInt("pause",pause).putInt("limit",limit)
             .putBoolean("low",low).putBoolean("done",hasModel).apply()
+        executor.execute { clearPcm() }
         setup=false; notice="";mode=Mode.READY
     }
     fun openSetup() { stop(); setup=true;notice="" }
     fun forget() {
         stop();replay=false
-        executor.execute { last="";history.clear() }
+        executor.execute { last="";clearPcm();history.clear() }
     }
     fun leave() {
         forget()
@@ -93,7 +100,7 @@ class Session(private val app:Application):AndroidViewModel(app) {
     }
     fun louder() {
         val max=audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-        audio.setStreamVolume(AudioManager.STREAM_MUSIC,maxOf(1,max/3),AudioManager.FLAG_SHOW_UI)
+        runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC,maxOf(1,max/3),AudioManager.FLAG_SHOW_UI) }
         mode=Mode.READY
     }
     fun begin(test:Boolean=false,again:Boolean=false) {
@@ -116,14 +123,17 @@ class Session(private val app:Application):AndroidViewModel(app) {
         fun valid()=turn==id
         fun checkTurn() { if(!valid()) throw CancellationException() }
         fun update(action:()->Unit) { ui.post { if(valid()) action() } }
-        fun say(text:String) {
+        fun say(text:String,remember:Boolean=false) {
             val parts=text.split(Regex("(?<=[.!?])\\s+"))
             for((n,part) in parts.withIndex()) {
                 checkTurn()
-                val pcm=Voice.synth(app,part,ratio)
+                val pcm=if(remember && n<previousPcm.size) previousPcm[n].copyOf()
+                    else Voice.synth(app,part,ratio)
                 try {
                     checkTurn()
                     update { mode=Mode.PLAY }
+                    if(remember && n==previousPcm.size && previousPcm.sumOf { it.size } + pcm.size <= 22050*60)
+                        previousPcm.add(pcm.copyOf())
                     out.play(pcm,::valid)
                 } finally { pcm.fill(0) }
                 if(n<parts.lastIndex) repeat(10) { checkTurn();Thread.sleep(50) }
@@ -135,8 +145,12 @@ class Session(private val app:Application):AndroidViewModel(app) {
                 checkTurn()
                 when {
                     test -> say("Merhaba. Ben Sağlık Dostum. Sesimi rahat duyabiliyor musunuz?")
-                    again -> say(last)
+                    again -> say(last,true)
                     else -> {
+                        // A brief cue before recording. Never feed the cue into the recognizer.
+                        executorBeep()
+                        Thread.sleep(180)
+                        checkTurn()
                         Hearing.reset()
                         checkTurn()
                         val data=Hearing.listen(delayMs) { update { mode=Mode.RECORD } }
@@ -167,10 +181,11 @@ class Session(private val app:Application):AndroidViewModel(app) {
                             history.addLast(question to answer)
                             while(history.size>2) history.removeFirst()
                         }
-                        last=answer
+                        val keep=answer!=Answers.retry && question.length<=650
+                        if(keep) { clearPcm();last=answer }
                         val elapsed=SystemClock.elapsedRealtime()-start
-                        update { latency=elapsed;replay=true }
-                        say(answer)
+                        update { latency=elapsed;if(keep) replay=true }
+                        say(answer,keep)
                     }
                 }
             } catch(_:CancellationException) {

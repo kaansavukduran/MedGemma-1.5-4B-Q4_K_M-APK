@@ -15,6 +15,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.*
@@ -56,7 +57,7 @@ class MainActivity : ComponentActivity() {
                 mic=ok
                 s.notice=if(ok) "Mikrofon hazır." else "Mikrofon için telefon ayarlarında İzinler bölümünü açın."
             }
-            var picked by remember { mutableStateOf(Model.MED) }
+            var picked by rememberSaveable { mutableStateOf(Model.MED) }
             val file=rememberLauncherForActivityResult(OpenDocument()) { uri -> uri?.let { s.install(picked,it) } }
             val busy=s.active || s.progress>=0
             DisposableEffect(busy) {
@@ -144,16 +145,17 @@ private fun Setup(s:Session,mic:Boolean,pick:(Model)->Unit,request:()->Unit,perm
             if(s.dfki) Action("Hazır sese dön",enabled=unlocked,onClick=s::basicVoice)
             else Action("DFKI ses dosyasını seç",enabled=unlocked) { pick(Model.DFKI) }
             Copy("Konuşma hızı · %${s.speed}")
-            Slider(s.speed.toFloat(),{s.speed=it.toInt()},valueRange=70f..120f,steps=9,enabled=unlocked)
+            Slider(s.speed.toFloat(),{s.speed=it.toInt()},valueRange=70f..120f,steps=9,enabled=unlocked,modifier=Modifier.semantics { contentDescription="Konuşma hızı";stateDescription="Yüzde ${s.speed}" })
             Copy("Sessizlik süresi · ${s.pause/1000f} saniye")
-            Slider(s.pause.toFloat(),{s.pause=it.toInt()},valueRange=1500f..5000f,steps=6,enabled=unlocked)
+            Slider(s.pause.toFloat(),{s.pause=it.toInt()},valueRange=1500f..5000f,steps=6,enabled=unlocked,modifier=Modifier.semantics { contentDescription="Sessizlik süresi";stateDescription="${s.pause} milisaniye" })
             Copy("En fazla ${s.limit} cümle")
-            Slider(s.limit.toFloat(),{s.limit=it.toInt()},valueRange=2f..5f,steps=2,enabled=unlocked)
+            Slider(s.limit.toFloat(),{s.limit=it.toInt()},valueRange=2f..5f,steps=2,enabled=unlocked,modifier=Modifier.semantics { contentDescription="En fazla cümle sayısı";stateDescription="${s.limit}" })
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { Copy("Daha az işlemci kullan") }
                 Switch(s.low,{s.low=it},enabled=unlocked,modifier=Modifier.semantics { contentDescription="Daha az işlemci kullan" })
             }
             Action("Konuşmayı unut",enabled=unlocked) { s.forget();s.notice="Oturum temizlendi." }
+            if(s.hasModel && mic) Action("Kaydet ve konuş",true,unlocked,s::save)
             if(s.hasModel) Action("Modeli yeniden yükle",enabled=unlocked) { pick(Model.MED) }
             Copy("Ayarlara dönmek için Konuş düğmesini basılı tutun.")
             if(s.latency>0) Copy("Son yanıtın hazırlanması · ${s.latency/1000f} saniye")

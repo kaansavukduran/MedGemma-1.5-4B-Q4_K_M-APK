@@ -9,6 +9,13 @@ class PolicyTest {
         for(s in listOf("Nefes alamıyorum!", "İlaç içtim, göğsüm ağrıyor", "Babamın bilinci kapalı.", "Acil yardım lazım"))
             assertEquals(s,Answers.urgent,Answers.intercept(s))
     }
+    @Test fun emergencyOverridesMisheardCaptions() {
+        for(s in listOf("112", "Yüz on iki", "Ambulans çağır", "İlaçtan fazla içtim.", "Nefes alamıyorum. Altyazı M.K."))
+            assertEquals(s,Answers.urgent,Answers.intercept(s))
+    }
+    @Test fun neverTruncateTheQuestion() {
+        assertNotNull(Answers.intercept("a".repeat(651)))
+    }
     @Test fun noAdviceWhenNegationLost() {
         for(s in listOf("İlacımı aldım.", "İlacımı almadım", "İlaçlarımı almadım!", "Kaç mg almalıyım?", "İki hap almalı mıyım?"))
             assertEquals(s,Answers.medicine,Answers.intercept(s))
@@ -26,7 +33,7 @@ class PolicyTest {
     }
     @Test fun limitedSentencesAndNumbers() {
         assertEquals("İyi günler. Su için!",Answers.clean("**İyi günler.** Su için! Başka bir şey.",2))
-        assertEquals("yüz on iki'yi arayın.",Answers.clean("112'yi arayın.",2))
+        assertEquals(Answers.urgent,Answers.clean("112'yi arayın.",2))
         assertEquals("Oran 2 virgül 5.",Answers.clean("Oran 2,5.",3))
     }
     @Test fun limitedContext() {
