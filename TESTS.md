@@ -6,6 +6,8 @@
 - Android release derlemesi, kritik lint denetimi, 11 JVM testi ve 3 Robolectric arayüz testi geçti. Testler ilk ekranda dosya seçimi bulunmadığını, çevrimdışı koşulların açıldığını, denetimleri ve ayarları sınar. Arayüz testlerinde kurulumun bittiği ve mikrofon izninin verildiği durumlar ayrıca canlandırılır.
 - Masaüstünde yapay Türkçe soru → Whisper Base → MedGemma → DFKI denemesi geçti. “Türkiye'nin başkenti neresidir?” sorusunda metne dönüşüm hatasına rağmen model Ankara yanıtını üretti. DFKI ses çıktısı 108.032 örnek. Bu deneme fiziksel telefonda gerçek mikrofonu veya telaffuz kalitesini doğrulamaz.
 
+[Android 11 çevrimdışı kurulum sınaması](https://github.com/kaansavukduran/MedGemma-1.5-4B-Q4_K_M-APK/actions/runs/49031847588) geçti. ARM64 çevirili emülatörde Wi-Fi ve mobil veri kapalıyken paket kuruldu. Testte Android mikrofon izni kurulum sırasında adb ile verildi. Koşullar onaylandı, otomatik hazırlık sonrası “Konuş” görüldü. Uzun basarak ayarlardaki erkek sesi denendi. DFKI tamamlanma bildirimi denetlendi. Uygulama zorla durdurulup açıldığında yeniden “Konuş” ekranına ulaşıldı. Canlı mikrofonla Android üzerinde sohbet, fiziksel Xiaomi 11T ve bu sürüme yerinde güncelleme ayrıca doğrulanmalıdır.
+
 ## 0.9.0-beta.2
 
 - İmzalı ARM64 sürüm paketi, Android 9 ve üstü. Hedef Xiaomi 11T. İşlemci ARMv8.2-A dot product desteği gerektirir.
