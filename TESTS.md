@@ -1,5 +1,13 @@
 # Sağlık Dostum doğrulaması
 
+## 0.11.0-beta.4
+
+- İmzalı ARM64 paketi 2.792.647.174 bayt. SHA-256 özeti `a2402b1c4c53019939d83b558e575c9ce51cb3bd95c76df5fd05a73e3d531f31`. Önceki APK ile aynı sertifika, sürüm kodu 110. İmza, 16 KB hizalama, model özetleri, yerel kütüphaneler ve izinler denetlendi. Uygulamada internet izni yok.
+- 11 JVM testi ve 6 Robolectric ekran testi geçti. Mikrofon izni olmadan yazılı soru gönderme, yerel ilaç uyarısını görme, ses tercihini saklama, boş ve fazla uzun girişi düzeltme, geçici metin, düzeltme ve oturum temizleme sınandı. Ekran görüntülerindeki konuşma metni ve ses seviyesi test verisidir.
+- Linux üzerinde canlı taslak kodu ve aynı Türkçe model, Vosk 0.3.45 masaüstü kitaplığı ve 16 kHz Türkçe yapay ses kaydıyla denendi. On farklı geçici metin üretildi ve sözcük hataları görüldü. Android paketindeki Vosk 0.3.75 ayrıca cihaz mikrofonuyla sınanmalıdır. Sadece son Whisper çözümü veya kullanıcının gönderdiği yazı soru olarak işlenir.
+
+[Android 11 güncelleme testi](https://github.com/kaansavukduran/MedGemma-1.5-4B-Q4_K_M-APK/actions/runs/49036211692) geçti. ARM64 çevirili emülatörde Wi-Fi ve mobil veri kapatıldı. Beta 3 kurulup hazırlandı. Üzerine Beta 4 yüklendi ve uygulama doğrudan konuşma ekranıyla açıldı. Klavyeyle “Kac mg” yazılıp gönderildi. Yerel ilaç güvenliği yanıtı gösterildi. Sesli okuma, Düzelt ile metnin giriş alanına dönmesi, DFKI ses denemesi ve yeniden açılış kontrol edildi. Bu soru MedGemma üretimini tetiklemez. Fiziksel telefonda mikrofon, gecikme ve genel soruya model yanıtı ayrıca sınanmalıdır.
+
 ## 0.10.0-beta.3
 
 - İmzalı ARM64 tam APK 2.745.960.688 bayt. SHA-256 özeti `a0e4827f8b5818967f27a2795c5a89637c36eec0fe13de6de548dd9949c50efb`. Önceki beta ile aynı imza sertifikası kullanıldı. APK Signature Scheme v2 doğrulandı. ZIP hizası, birleşik izinler, yerel kütüphaneler ve üç modelin SHA-256 değerleri tam paket üzerinden kontrol edildi. İnternet izni yok.

@@ -19,9 +19,9 @@ Xiaomi 11T için çevrimdışı Türkçe sesli ve yazılı yardımcı. Önceki s
 
 ## Uygulama ekranları
 
-Android arayüz testindeki örnek metinlerle ana ekran, seslendirme ve yanıt görünümü.
+Android arayüz testindeki örnek metinlerle ana ekran, canlı taslak ve yanıt görünümü.
 
-<img src="docs/screens/talk.png" width="30%" alt="Konuşma ve yazı alanı"> <img src="docs/screens/speaking.png" width="30%" alt="Sesli okuma"> <img src="docs/screens/replay.png" width="30%" alt="Düzelt ve tekrar dinle">
+<img src="docs/screens/talk.png" width="30%" alt="Konuşma ve yazı alanı"> <img src="docs/screens/listening.png" width="30%" alt="Canlı taslak"> <img src="docs/screens/replay.png" width="30%" alt="Düzelt ve tekrar dinle">
 
 ## İlk kurulum
 

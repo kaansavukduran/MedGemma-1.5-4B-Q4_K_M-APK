@@ -102,6 +102,10 @@ class ScreenTest {
         val s=prepared()
         rule.runOnIdle { s.preview="uyku neden";s.mode=Mode.RECORD }
         rule.onNodeWithText("uyku neden").assertIsDisplayed()
+        for(level in listOf(.02f,.16f,.37f,.58f,.15f,.8f,.24f,.07f,.16f,.34f,.46f,.26f,.71f,.52f,.3f,.19f,.26f,.07f,.05f,.42f,.53f,.28f,.1f)) {
+            rule.runOnIdle { s.level=level }
+        }
+        shot("listening")
         rule.onNodeWithText("İptal").assertIsDisplayed()
         rule.runOnIdle { s.mode=Mode.DECODE }
         rule.onNodeWithText("Yazıya çeviriyorum").assertIsDisplayed()
@@ -135,5 +139,18 @@ class ScreenTest {
             s.leave()
         }
         rule.onNodeWithText(Answers.medicine).assertDoesNotExist()
+    }
+
+    @Test fun blankAndOversizedDraftRemainEditable() {
+        val s=prepared()
+        val field=rule.onNode(hasSetTextAction())
+        field.performTextInput("   ")
+        rule.onNodeWithText("Gönder").assertIsNotEnabled()
+        field.performTextReplacement("a".repeat(651))
+        rule.onNodeWithText("En fazla 650 karakter yazabilirsiniz.").assertIsDisplayed()
+        rule.onNodeWithText("Gönder").assertIsNotEnabled()
+        field.performTextReplacement("İyi uyumak neden önemli?")
+        rule.onNodeWithText("Gönder").assertIsEnabled()
+        rule.runOnIdle { Assert.assertFalse(s.active);Assert.assertEquals("İyi uyumak neden önemli?",s.draft) }
     }
 }
