@@ -1,7 +1,5 @@
 name: Offline single APK
 on:
-  push:
-    branches: ['bundled/v*']
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,11 +15,11 @@ jobs:
           for f in scripts/restore.py scripts/smoke.py signed/layout.json signed/base; do
             source_sha="$GITHUB_SHA"
             if [[ "$f" == signed/* && "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
-              source_sha=18eb79e674285f82feb2891c42f1e974cadad6fe3671cf98765ebee1670f66cf
+              source_sha=7169d3c45893da184eeaad1073415c9cd3d7c7586cdef4f994539902eecfd8c0
             fi
             curl -fsSL --retry 4 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$source_sha/$f" -o "$f"
           done
-          python3 scripts/restore.py restore Saglik-Dostum-0.10.0-beta.3-arm64-v8a.apk
+          python3 scripts/restore.py restore Saglik-Dostum-0.11.0-beta.4-arm64-v8a.apk
           rm -f signed/whisper signed/medgemma signed/dfki
           tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
           "$tools" verify --print-certs *.apk | tee cert.txt
@@ -73,13 +71,9 @@ jobs:
           set -euo pipefail
           trap 'adb logcat -b crash -d | tail -60; adb shell dumpsys window | grep mCurrentFocus; adb shell df -h /data; df -h .' ERR
           adb shell df -h /data
-          adb install -g *.apk
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/v0.10.0-beta.3"
+          for i in 0 1; do curl --retry 4 -fsSL "$base/origin-$i" >> previous.apk; done
+          echo "a0e4827f8b5818967f27a2795c5a89637c36eec0fe13de6de548dd9949c50efb  previous.apk" | sha256sum -c -
+          adb install -g previous.apk
           adb shell dumpsys package tr.saglikdostum | grep -F 'versionName=0.10.0-beta.3'
           python3 scripts/smoke.py
-      - name: Save verified APK as one file
-        uses: actions/upload-artifact@v7
-        with:
-          path: Saglik-Dostum-0.10.0-beta.3-arm64-v8a.apk
-          archive: false
-          if-no-files-found: error
-          retention-days: 90
