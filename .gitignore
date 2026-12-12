@@ -1,0 +1,14 @@
+.gradle/
+.idea/
+**/build/
+local.properties
+**/jniLibs/
+*.bin
+*.gguf
+*.onnx
+*.jks
+*.keystore
+*.apk
+*.aab
+*.log
+app/src/main/assets/voice/
