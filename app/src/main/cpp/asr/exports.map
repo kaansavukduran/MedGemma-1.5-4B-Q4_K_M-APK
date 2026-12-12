@@ -1,0 +1,6 @@
+{
+    global:
+        Java_tr_saglikdostum_Hearing_nativeInvalidate;
+        Java_tr_saglikdostum_Hearing_nativeDecode;
+    local: *;
+};
