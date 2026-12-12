@@ -10,6 +10,12 @@
 - Kullanıcı tarafından içe aktarılan MedGemma dosyasının SHA-256 özeti `b31becdf4f39561800505514cce67681604fe449d04dd35c8c92fd7848c6d7bd`. Farklı bir GGUF kabul edilmez.
 - Hazır ses eSpeak NG, ek ses DFKI. Türkçe ses testlerinde sözcük ve ek hataları görüldü. Bir beta denemesi tıbbi karar için güvenilir değildir.
 
+## Android 11 üzerinde kurulum ve sürüm yükseltme
+
+[GitHub Actions test kaydı](https://github.com/kaansavukduran/MedGemma-1.5-4B-Q4_K_M-APK/actions/runs/49030085200) başarılı. Yayımlanan APK’lar yeniden indirildi ve SHA-256 değerleri denetlendi. Wi-Fi ve mobil veri kapatıldı. ARM64 çevirisi destekli x86_64 Android 11 emülatöründe önce 0.8.0-beta.1 kuruldu, sonra 0.9.0-beta.2 aynı paketin üzerine yüklendi. Her iki açılışta sürüm ve kurulum ekranı kontrol edildi. Son sürümde “Erkek sesini dene” düğmesine dokunuldu ve “Ses denemesi bitti.” sonucu doğrulandı. Bu test kulaktan ses kalitesini, GGUF içe aktarmayı, canlı mikrofonu veya fiziksel cihaz hızını ölçmez.
+
+GitHub’dan indirilen 0.9.0-beta.2 dosyası yerel APK ile bayt bayt eşleşti. Boyutu 192.833.592 bayt, SHA-256 değeri `88e806e8985b311fce549e812cf11a0156bd815f26bb8af6e1f853503630e309`.
+
 ## Bilgisayarda bileşen testleri
 
 Linux üstünde aynı JNI kaynaklarıyla gerçek GGUF yükleme, Türkçe yanıt üretimi, iptal ve sonraki yanıt doğrulandı. Dört metin, iki ses ve iki açılışta 16 ses üretimi denendi. Sesli soru, Whisper Base, MedGemma ve eSpeak NG birlikte çalıştı. “Türkiye'nin başkenti neresidir?” sorusunda transkripsiyon hatasına rağmen yanıt “Türkiye'nin başkenti Ankara'dır.” oldu. Diğer bir örnekte “sesimi” yerine “sesini” duyuldu. Masaüstü testinde bir işlemi dışarıdan sonlandırırken yerel hata kaydı oluştu. Dört örnek, uygulama içi iptal ve eksik dosya denemesi yeniden çalıştırıldığında tamamlandı. Bunlar ARM64 cihaz ölçümü değildir.
