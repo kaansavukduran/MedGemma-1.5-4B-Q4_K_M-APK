@@ -1,6 +1,10 @@
 # Sağlık Dostum
 
-[**Tek APK · 0.10.0 Beta 3 · 2,75 GB**](https://github.com/kaansavukduran/MedGemma-1.5-4B-Q4_K_M-APK/releases/tag/v0.10.0-beta.3)
+## [⬇ Sağlık Dostum APK’yı indir · 2,75 GB](https://saglik-dostum-indir.kaan-savukduran.workers.dev/Saglik-Dostum-0.10.0-beta.3-arm64-v8a.apk)
+
+**Android · 0.10.0 Beta 3**
+
+Bağlantı tek bir APK indirir. GitHub hesabı gerekmez. MedGemma, Türkçe konuşma tanıma ve erkek sesi pakete dahildir.
 
 Xiaomi 11T için çevrimdışı, sesli Android yardımcısı. Tek dokunuşla Türkçe soru sorulur. Yanıt otomatik olarak erkek sesiyle okunur. Günlük ekranda yalnız ses kontrolleri bulunur.
 
