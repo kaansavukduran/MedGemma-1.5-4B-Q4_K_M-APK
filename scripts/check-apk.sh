@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+apk=${1:-app/build/outputs/apk/release/app-release.apk}
+tools="${ANDROID_HOME:?}/build-tools/35.0.0"
+"$tools/apksigner" verify --verbose --print-certs "$apk"
+"$tools/zipalign" -c -P 16 4 "$apk"
+"$tools/aapt" dump badging "$apk" | grep -E "^(package:|application-label:|launchable-activity:|native-code:)"
+permissions=$("$tools/aapt" dump permissions "$apk")
+echo "$permissions"
+grep -q 'android.permission.RECORD_AUDIO' <<<"$permissions"
+! grep -q 'android.permission.INTERNET' <<<"$permissions" || exit 1
+python3 - "$apk" <<'PY'
+import hashlib, sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as z:
+    assert z.testzip() is None
+    files = z.namelist()
+    for lib in ['sdllm','sdasr','sdvoice','onnxruntime','onnxruntime4j_jni']:
+        assert 'lib/arm64-v8a/lib'+lib+'.so' in files, lib
+    assert not any(x.endswith(('.onnx','.gguf','.jks','.keystore')) for x in files)
+    for asset in ['voice/espeak-ng-data/tr_dict','voice/espeak-ng-data/voices/!v/m3','voice/ipa.tsv','licenses/llama.txt','licenses/voice.txt']:
+        assert len(z.read('assets/'+asset))>0,asset
+    assert hashlib.sha256(z.read('assets/ggml-base.bin')).hexdigest()=='60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe'
+PY
+sha256sum "$apk"

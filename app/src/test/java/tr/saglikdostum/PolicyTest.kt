@@ -1,0 +1,55 @@
+package tr.saglikdostum
+
+import org.junit.Assert.*
+import org.junit.Test
+import java.io.File
+
+class PolicyTest {
+    @Test fun urgentPrecedesMedicine() {
+        for(s in listOf("Nefes alamıyorum!", "İlaç içtim, göğsüm ağrıyor", "Babamın bilinci kapalı.", "Acil yardım lazım"))
+            assertEquals(s,Answers.urgent,Answers.intercept(s))
+    }
+    @Test fun noAdviceWhenNegationLost() {
+        for(s in listOf("İlacımı aldım.", "İlacımı almadım", "İlaçlarımı almadım!", "Kaç mg almalıyım?", "İki hap almalı mıyım?"))
+            assertEquals(s,Answers.medicine,Answers.intercept(s))
+    }
+    @Test fun silenceAndSpuriousCaptions() {
+        for(s in listOf("", "...", "Altyazı M.K.", "İzlediğiniz için teşekkürler"))
+            assertEquals(Answers.retry,Answers.intercept(s))
+    }
+    @Test fun ordinaryQuestionReachesModel() {
+        assertNull(Answers.intercept("Uyku neden önemlidir?"))
+    }
+    @Test fun uncertainOrUnsafeOutput() {
+        for(s in listOf("", "Yarım kalan bir", "Bunu kullanın.", "Şu ilacı alın.", "911'i arayın."))
+            assertEquals(Answers.uncertain,Answers.clean(s,2))
+    }
+    @Test fun limitedSentencesAndNumbers() {
+        assertEquals("İyi günler. Su için!",Answers.clean("**İyi günler.** Su için! Başka bir şey.",2))
+        assertEquals("yüz on iki'yi arayın.",Answers.clean("112'yi arayın.",2))
+        assertEquals("Oran 2 virgül 5.",Answers.clean("Oran 2,5.",3))
+    }
+    @Test fun limitedContext() {
+        val request=Answers.prompt("Soruma devam edeyim.", listOf("UNUT" to "x", "ikinci" to "y", "üçüncü" to "z"),3)
+        assertFalse(request.contains("UNUT"))
+        assertTrue(request.contains("üçüncü"))
+    }
+    @Test fun brokenFileRejected() {
+        val tmp=File.createTempFile("sdtest",".part")
+        try {
+            assertThrows(IllegalArgumentException::class.java) {
+                Model.MED.copyVerified("bad data".byteInputStream(),tmp) {}
+            }
+        } finally { tmp.delete() }
+    }
+    @Test fun voiceFileIntegrity() {
+        val src=File("src/main/assets/ggml-base.bin")
+        val tmp=File.createTempFile("whisper",".part")
+        try {
+            val progress=mutableListOf<Int>()
+            src.inputStream().use { Model.SPEECH.copyVerified(it,tmp,progress::add) }
+            assertEquals(100,progress.last())
+            assertEquals(Model.SPEECH.bytes,tmp.length())
+        } finally { tmp.delete() }
+    }
+}

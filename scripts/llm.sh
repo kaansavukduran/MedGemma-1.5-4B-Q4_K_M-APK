@@ -2,7 +2,7 @@
 # Build the CPU-only Android library with a pinned llama.cpp release (b8500).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-ndk="${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/workspace/work/sdk}}/ndk/27.2.12479018}}"
+ndk="${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/opt/android-sdk}}/ndk/27.2.12479018}}"
 if [[ -d /workspace/work/buildtools/bin ]]; then
     export PATH="/workspace/work/buildtools/bin:$PATH"
     export PYTHONPATH="/workspace/work/buildtools${PYTHONPATH:+:$PYTHONPATH}"

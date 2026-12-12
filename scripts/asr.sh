@@ -3,12 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 root="$PWD"
-sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/workspace/work/sdk}}"
+sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/opt/android-sdk}}"
 ndk="${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-$sdk/ndk/27.2.12479018}}"
-if [[ -d /workspace/work/buildtools/bin ]]; then
-  export PATH="/workspace/work/buildtools/bin:$PATH"
-  export PYTHONPATH="/workspace/work/buildtools${PYTHONPATH:+:$PYTHONPATH}"
-fi
 [[ -f "$ndk/build/cmake/android.toolchain.cmake" ]] || { echo "Missing NDK at $ndk" >&2; exit 1; }
 cache="$root/app/build/asr-download"
 build="$root/app/build/asr-arm64"

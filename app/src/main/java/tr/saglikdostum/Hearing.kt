@@ -13,7 +13,7 @@ object Hearing {
     private const val RATE = 16_000
     private const val FRAME_MS = 20
     private const val FRAME = RATE * FRAME_MS / 1000
-    private const val MAX_SAMPLES = RATE * 45
+    private const val MAX_SAMPLES = RATE * 106
     private const val WAIT_SAMPLES = RATE * 10
 
     init { System.loadLibrary("sdasr") }
@@ -108,6 +108,7 @@ object Hearing {
                     noise = (noise * 0.95 + rms * 0.05).coerceIn(15.0, 240.0)
                 }
                 if (start < 0 && total >= WAIT_SAMPLES) break
+                if (start >= 0 && lastVoice - start > RATE * 90) break
                 if (start >= 0 && total - lastVoice >= pauseSamples) {
                     if (voiceFrames < 6 || generation != id) break
                     // Trim waiting time while keeping soft endings and enough input for Whisper.

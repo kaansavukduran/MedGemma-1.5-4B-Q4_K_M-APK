@@ -38,7 +38,7 @@ Java_tr_saglikdostum_Hearing_nativeDecode(JNIEnv *env, jobject, jstring model,
         if (cancelled(&id)) return nullptr;
         const auto n = env->GetArrayLength(samples);
         if (n == 0) return nullptr;
-        if (n > 60 * WHISPER_SAMPLE_RATE) return fail(env, "Recording too long");
+        if (n > 106 * WHISPER_SAMPLE_RATE) return fail(env, "Recording too long");
         std::vector<float> audio(n);
         env->GetFloatArrayRegion(samples, 0, n, audio.data());
         if (env->ExceptionCheck()) return nullptr;
