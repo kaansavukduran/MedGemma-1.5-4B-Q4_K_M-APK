@@ -1,7 +1,7 @@
 package tr.saglikdostum
 
 import android.content.Context
-import android.net.Uri
+import android.content.res.AssetManager
 import java.io.*
 import java.security.MessageDigest
 
@@ -12,15 +12,23 @@ enum class Model(val file:String,val bytes:Long,val sha:String) {
 
     fun path(c:Context)=File(c.filesDir,file)
     fun installed(c:Context)=path(c).length()==bytes
-    fun import(c:Context, uri:Uri?, report:(Int)->Unit) {
+    private fun bundled(c:Context):InputStream {
+        if(this==SPEECH) return c.assets.open(file,AssetManager.ACCESS_STREAMING)
+        val count=((bytes+134217727L)/134217728L).toInt()
+        // Open a single APK entry at a time, including beyond the 2 GiB offset.
+        return SequenceInputStream(object:java.util.Enumeration<InputStream> {
+            private var index=0
+            override fun hasMoreElements()=index<count
+            override fun nextElement()=c.assets.open("offline/$file.${index++}",AssetManager.ACCESS_STREAMING)
+        })
+    }
+    fun unpack(c:Context, report:(Int)->Unit) {
         val tmp=File(c.filesDir,"$file.part")
         tmp.delete()
         try {
-            require(c.filesDir.usableSpace > bytes+32_000_000) { "Depolama alanı yetersiz. Telefonda yer açıp tekrar deneyin." }
-            val input=if(this==SPEECH) c.assets.open(file) else
-                c.contentResolver.openInputStream(requireNotNull(uri)) ?: throw IOException()
-            input.use { copyVerified(it,tmp,report) }
-            check(tmp.renameTo(path(c))) { "Dosya taşınamadı." }
+            require(c.filesDir.usableSpace > bytes+64_000_000) { "Telefonda 3 GB yer açıp tekrar deneyin." }
+            bundled(c).use { copyVerified(it,tmp,report) }
+            check(tmp.renameTo(path(c)))
         } finally { tmp.delete() }
     }
     fun copyVerified(input:InputStream,tmp:File,report:(Int)->Unit) {
@@ -28,8 +36,7 @@ enum class Model(val file:String,val bytes:Long,val sha:String) {
         var total=0L
         var last=-1
         val buf=ByteArray(1024*1024)
-        val wrong=if(this==DFKI) "Ses dosyası yanlış. tr_TR-dfki-medium.onnx dosyasını seçin." else
-            "Dosya eksik veya farklı. Unsloth MedGemma 1.5 4B IT Q4_K_M dosyasını seçin."
+        val wrong="Paket doğrulanamadı. Sağlık Dostum’u yeniden kurun."
         tmp.outputStream().use { out ->
             while(true) {
                 val n=input.read(buf)

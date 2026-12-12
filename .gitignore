@@ -13,3 +13,4 @@ local.properties
 *.log
 app/src/main/assets/voice/
 .kotlin/
+__pycache__/

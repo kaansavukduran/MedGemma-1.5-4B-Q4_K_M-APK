@@ -2,7 +2,6 @@ package tr.saglikdostum
 
 import android.app.Application
 import android.media.*
-import android.net.Uri
 import android.os.*
 import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
@@ -29,9 +28,9 @@ class Session(private val app:Application):AndroidViewModel(app) {
     private var working by mutableStateOf(false)
     var mode by mutableStateOf(Mode.READY)
     var replay by mutableStateOf(false)
-    var hasModel by mutableStateOf(Model.MED.installed(app) && Model.SPEECH.installed(app))
-    var dfki by mutableStateOf(Model.DFKI.installed(app))
-    var setup by mutableStateOf(!hasModel || !prefs.getBoolean("done",false))
+    var accepted by mutableStateOf(prefs.getBoolean("hai20241115",false))
+    var hasModel by mutableStateOf(Model.entries.all { it.installed(app) })
+    var setup by mutableStateOf(false)
     var notice by mutableStateOf("")
     var progress by mutableIntStateOf(-1)
     var speed by mutableIntStateOf(prefs.getInt("speed",90))
@@ -65,37 +64,35 @@ class Session(private val app:Application):AndroidViewModel(app) {
             audio.abandonAudioFocusRequest(focus)
         }
         mode=Mode.READY
-        if(progress<0) notice=""
+        if(progress<0 && hasModel) notice=""
     }
-    fun install(type:Model,uri:Uri) {
-        if(progress>=0) return
-        stop()
-        notice="Dosya doğrulanıyor"; progress=0
+    init { if(accepted && !hasModel) prepare() }
+    fun accept() {
+        prefs.edit().putBoolean("hai20241115",true).apply()
+        accepted=true
+        prepare()
+    }
+    fun prepare() {
+        if(!accepted || progress>=0 || hasModel) return
+        notice="";progress=0
         executor.execute {
             try {
-                if(type==Model.MED) {
-                    if(!Model.SPEECH.installed(app)) Model.SPEECH.import(app,null) {}
-                    runCatching { Llm.close() }
-                } else runCatching { Voice.close() }
-                type.import(app,uri) { n->ui.post { progress=n } }
-                ui.post {
-                    hasModel=Model.MED.installed(app) && Model.SPEECH.installed(app)
-                    dfki=Model.DFKI.installed(app)
-                    notice=if(type==Model.MED) "Model doğrulandı." else "Erkek sesi yüklendi. Sesi deneyin."
-                    progress=-1
+                val missing=Model.entries.filterNot { it.installed(app) }
+                val total=missing.sumOf { it.bytes }
+                var done=0L
+                for(model in missing) {
+                    model.unpack(app) { percent ->
+                        val n=((done*100+model.bytes*percent)/total).toInt().coerceAtMost(99)
+                        ui.post { progress=n }
+                    }
+                    done+=model.bytes
                 }
+                check(Model.entries.all { it.installed(app) })
+                ui.post { hasModel=true;progress=-1;notice="" }
             } catch(e:Exception) {
-                val msg=if(e is IllegalArgumentException && e.message?.length in 5..150) e.message else null
-                ui.post { notice=msg ?: "Dosya okunamadı. Boş alanı kontrol edip yerel dosyayı yeniden seçin.";progress=-1 }
+                val msg=if(e is IllegalArgumentException) e.message else null
+                ui.post { notice=msg ?: "Hazırlık tamamlanamadı. Boş alanı kontrol edip tekrar deneyin.";progress=-1 }
             }
-        }
-    }
-    fun basicVoice() {
-        stop()
-        executor.execute {
-            runCatching { Voice.close() }
-            Model.DFKI.path(app).delete()
-            ui.post { dfki=Model.DFKI.installed(app);notice=if(dfki)"Ses kaldırılamadı." else "Hazır ses seçildi." }
         }
     }
     fun louder() {
@@ -104,7 +101,7 @@ class Session(private val app:Application):AndroidViewModel(app) {
         mode=Mode.READY
     }
     fun begin(test:Boolean=false,again:Boolean=false) {
-        if(working || progress>=0) return
+        if(!accepted || !hasModel || working || progress>=0) return
         if(audio.getStreamVolume(AudioManager.STREAM_MUSIC)==0) {
             mode=Mode.QUIET;notice="Medya sesini açın.";return
         }
@@ -202,8 +199,8 @@ class Session(private val app:Application):AndroidViewModel(app) {
                     mode=if(failed) Mode.RETRY else Mode.READY
                     notice=when {
                         failed -> "Ses veya model açılamadı. Ayarları kontrol edin."
-                        test && dfki && !usedNeural -> "Ek ses açılamadı. Hazır ses kullanıldı."
-                        test -> "Ses denemesi bitti."
+                        test && !usedNeural -> "Doğal ses açılamadı. Yedek ses kullanıldı."
+                        test -> "Doğal ses denemesi bitti."
                         else -> ""
                     }
                 }

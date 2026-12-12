@@ -25,16 +25,27 @@ class ScreenTest {
         }
     }
     @Test fun setupFlow() {
-        rule.onNodeWithText("Model dosyasını seç").assertIsDisplayed()
-        rule.onNodeWithText("Erkek sesini dene").assertIsDisplayed()
-        shot("setup")
-        rule.onNodeWithText("Ses ve diğer ayarlar").performScrollTo().performClick()
-        rule.onNodeWithText("DFKI ses dosyasını seç").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("Ayrıntıları kapat").performScrollTo().performClick()
+        rule.onNodeWithText("Kabul et ve başla").assertIsDisplayed()
+        rule.onNodeWithText("Model dosyasını seç").assertDoesNotExist()
         rule.onNodeWithText("DFKI ses dosyasını seç").assertDoesNotExist()
+        shot("setup")
+        rule.onNodeWithText("Kullanım koşulları").performScrollTo().performClick()
+        rule.onNodeWithText("Geri dön").performClick()
+        rule.onNodeWithText("Kabul et ve başla").assertIsDisplayed()
+    }
+    private fun prepared():Session {
+        val s=androidx.lifecycle.ViewModelProvider(rule.activity)[Session::class.java]
+        rule.runOnIdle {
+            org.robolectric.Shadows.shadowOf(rule.activity.application).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+            s.accepted=true
+            s.hasModel=true
+            rule.activity::class.java.getDeclaredField("mic\$delegate").apply { isAccessible=true }
+                .let { (it.get(rule.activity) as androidx.compose.runtime.MutableState<Boolean>).value=true }
+        }
+        return s
     }
     @Test fun statusAndIndependentOptions() {
-        val s=androidx.lifecycle.ViewModelProvider(rule.activity)[Session::class.java]
+        val s=prepared()
         rule.runOnIdle {
             s.speed=80
             s.pause=4000
@@ -57,7 +68,7 @@ class ScreenTest {
         rule.onNodeWithText("Sesi aç").assertIsDisplayed()
     }
     @Test fun soundControls() {
-        val s=androidx.lifecycle.ViewModelProvider(rule.activity)[Session::class.java]
+        val s=prepared()
         rule.runOnIdle { s.setup=false }
         rule.onNodeWithText("Konuş").assertIsDisplayed()
         shot("talk")
@@ -68,6 +79,6 @@ class ScreenTest {
         rule.onNodeWithText("Tekrar dinle").assertIsDisplayed()
         shot("replay")
         rule.onNodeWithText("Konuş").performTouchInput { longClick() }
-        rule.onNodeWithText("Model dosyasını seç").assertIsDisplayed()
+        rule.onNodeWithText("Erkek sesini dene").assertIsDisplayed()
     }
 }

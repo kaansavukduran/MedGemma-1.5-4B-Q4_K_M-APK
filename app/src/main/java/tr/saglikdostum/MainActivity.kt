@@ -37,7 +37,6 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         mic=permitted()
-        if(!mic) session.setup=true
     }
     override fun onPause() {
         session.stop()
@@ -55,10 +54,16 @@ class MainActivity : ComponentActivity() {
         setContent {
             val permission=rememberLauncherForActivityResult(RequestPermission()) { ok->
                 mic=ok
-                s.notice=if(ok) "Mikrofon hazır." else "Mikrofon için telefon ayarlarında İzinler bölümünü açın."
+                s.notice=if(ok) "" else "Mikrofon için telefon ayarlarında İzinler bölümünü açın."
             }
-            var picked by rememberSaveable { mutableStateOf(Model.MED) }
-            val file=rememberLauncherForActivityResult(OpenDocument()) { uri -> uri?.let { s.install(picked,it) } }
+            var asked by rememberSaveable { mutableStateOf(false) }
+            fun ask() {
+                asked=true
+                permission.launch(Manifest.permission.RECORD_AUDIO)
+            }
+            LaunchedEffect(s.accepted,s.hasModel,mic) {
+                if(s.accepted && s.hasModel && !mic && !asked) ask()
+            }
             val busy=s.active || s.progress>=0
             DisposableEffect(busy) {
                 if(busy) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -70,15 +75,14 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme=palette) {
                 Surface(color=Ink,modifier=Modifier.fillMaxSize()) {
                     Box(Modifier.safeDrawingPadding()) {
-                        if(s.setup) {
-                            Setup(s,mic,{ kind -> picked=kind;file.launch(arrayOf("*/*")) },
-                                { permission.launch(Manifest.permission.RECORD_AUDIO) },
+                        if(!s.accepted || !s.hasModel || !mic || s.setup) {
+                            Setup(s,mic,{ ask() },
                                 { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:$packageName"))) })
                         } else TalkScreen(s.mode,s.replay && !s.active && s.mode!=Mode.QUIET,{
                             when {
                                 s.active -> s.stop()
                                 s.mode==Mode.QUIET -> s.louder()
-                                !permitted() -> s.openSetup()
+                                !permitted() -> mic=false
                                 else -> s.begin()
                             }
                         },{ s.begin(again=true) },s::openSetup)
@@ -105,10 +109,25 @@ private fun Action(label:String,primary:Boolean=false,enabled:Boolean=true,onCli
 }
 
 @Composable
-private fun Setup(s:Session,mic:Boolean,pick:(Model)->Unit,request:()->Unit,permissions:()->Unit) {
+private fun Setup(s:Session,mic:Boolean,request:()->Unit,permissions:()->Unit) {
     val unlocked=s.progress<0 && !s.active
     var extra by remember { mutableStateOf(false) }
     val context=LocalContext.current
+    var legal by rememberSaveable { mutableStateOf(false) }
+    if(legal) {
+        BackHandler { legal=false }
+        val terms=remember {
+            listOf("Notice.txt","licenses/hai-terms.txt","licenses/hai-policy.txt","licenses/dfki.txt","licenses/voice.txt")
+                .joinToString("\n\n") { context.assets.open(it).bufferedReader().use { reader -> reader.readText() } }
+        }
+        Column(Modifier.fillMaxSize().padding(20.dp)) {
+            Action("Geri dön") { legal=false }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                for(section in terms.chunked(3000)) Copy(section)
+            }
+        }
+        return
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=22.dp,vertical=26.dp),
         verticalArrangement=Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment=Alignment.CenterVertically) {
@@ -117,19 +136,31 @@ private fun Setup(s:Session,mic:Boolean,pick:(Model)->Unit,request:()->Unit,perm
         }
         Copy("Telefonda çalışır. Yanıtlar hatalı olabilir. Tanı ve tedavi için doktorunuza danışın. Acil durumda 112’yi arayın.")
         HorizontalDivider(color=Panel)
-        Copy(if(s.hasModel) "MedGemma hazır" else "İlk kurulum",true)
-        if(!s.hasModel) {
-            Copy("İndirilenler’den medgemma-1.5-4b-it-Q4_K_M.gguf dosyasını seçin. Telefonda en az 3 GB boş alan gerekir.")
-            Action("Model dosyasını seç",true,unlocked) { pick(Model.MED) }
+        if(!s.accepted) {
+            Copy("İlk açılış",true)
+            Copy("Yapay zekâ ve Türkçe erkek sesi telefonda hazır olacak. İnternet gerekmez.")
+            Copy("Kullanımınız Google HAI-DEF koşullarına ve 3.2 bölümündeki kısıtlamalara tabidir. Yalnızca genel bilgi için kullanın.")
+            Action("Kabul et ve başla",true,onClick=s::accept)
+            Action("Kullanım koşulları") { legal=true }
+            return@Column
         }
-        if(s.progress>=0) {
-            LinearProgressIndicator(progress={s.progress/100f},modifier=Modifier.fillMaxWidth())
-            Copy("Dosya aktarılıyor · %${s.progress}")
+        if(!s.hasModel) {
+            if(s.progress>=0) {
+                Copy("Hazırlanıyor · %${s.progress}",true)
+                LinearProgressIndicator(progress={s.progress/100f},modifier=Modifier.fillMaxWidth())
+                Copy("Biraz bekleyin. Bu işlem yalnızca ilk açılışta yapılır.")
+            } else {
+                Copy(s.notice,color=Accent)
+                Action("Tekrar dene",true,onClick=s::prepare)
+            }
+            return@Column
         }
         if(s.notice.isNotBlank()) Box(Modifier.semantics { liveRegion=LiveRegionMode.Polite }) { Copy(s.notice,color=Accent) }
         if(!mic) {
-            Action("Mikrofona izin ver",s.hasModel,unlocked,request)
-            if(s.notice.contains("İzinler")) Action("Telefon ayarlarını aç",onClick=permissions)
+            Copy("Sizi duyabilmem için mikrofon izni gerekiyor.")
+            Action("Mikrofona izin ver",true,unlocked,request)
+            Action("Telefon ayarlarını aç",onClick=permissions)
+            return@Column
         }
         if(s.mode==Mode.QUIET) Action("Sesi aç",onClick=s::louder)
         Action(if(s.active) "Durdur" else "Erkek sesini dene",enabled=s.progress<0) {
@@ -141,9 +172,7 @@ private fun Setup(s:Session,mic:Boolean,pick:(Model)->Unit,request:()->Unit,perm
         }
         if(extra) {
             Copy("Erkek sesi",true)
-            Copy(if(s.dfki)"DFKI ses paketi yüklendi." else "Hazır ses · eSpeak NG. İsterseniz tr_TR-dfki-medium.onnx dosyasını ekleyin.")
-            if(s.dfki) Action("Hazır sese dön",enabled=unlocked,onClick=s::basicVoice)
-            else Action("DFKI ses dosyasını seç",enabled=unlocked) { pick(Model.DFKI) }
+            Copy("Türkçe · DFKI")
             Copy("Konuşma hızı · %${s.speed}")
             Slider(s.speed.toFloat(),{s.speed=it.toInt()},valueRange=70f..120f,steps=9,enabled=unlocked,modifier=Modifier.semantics { contentDescription="Konuşma hızı";stateDescription="Yüzde ${s.speed}" })
             Copy("Sessizlik süresi · ${s.pause/1000f} saniye")
@@ -156,7 +185,7 @@ private fun Setup(s:Session,mic:Boolean,pick:(Model)->Unit,request:()->Unit,perm
             }
             Action("Konuşmayı unut",enabled=unlocked) { s.forget();s.notice="Oturum temizlendi." }
             if(s.hasModel && mic) Action("Kaydet ve konuş",true,unlocked,s::save)
-            if(s.hasModel) Action("Modeli yeniden yükle",enabled=unlocked) { pick(Model.MED) }
+            Action("Kullanım koşulları") { legal=true }
             Copy("Ayarlara dönmek için Konuş düğmesini basılı tutun.")
             if(s.latency>0) Copy("Son yanıtın hazırlanması · ${s.latency/1000f} saniye")
             val mem=android.app.ActivityManager.MemoryInfo()

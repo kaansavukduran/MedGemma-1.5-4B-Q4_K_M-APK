@@ -26,7 +26,7 @@ object Voice {
 
     private fun voiceFile(context: Context) = File(context.filesDir, "dfki.onnx")
 
-    // The import screen checks SHA-256 before atomic replacement in private storage.
+    // The offline installer checks SHA-256 before atomic replacement in private storage.
     fun highQuality(context: Context): Boolean {
         val file = voiceFile(context)
         return file.length() == 63221984L && file.lastModified() != failedAt

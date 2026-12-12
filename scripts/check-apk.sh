@@ -11,13 +11,23 @@ grep -q 'android.permission.RECORD_AUDIO' <<<"$permissions"
 ! grep -q 'android.permission.INTERNET' <<<"$permissions" || exit 1
 python3 - "$apk" <<'PY'
 import hashlib, sys, zipfile
+sys.path.insert(0,'scripts')
+from bundle import weights, parts
 with zipfile.ZipFile(sys.argv[1]) as z:
     assert z.testzip() is None
     files = z.namelist()
     for lib in ['sdllm','sdasr','sdvoice','onnxruntime','onnxruntime4j_jni']:
         assert 'lib/arm64-v8a/lib'+lib+'.so' in files, lib
-    assert not any(x.endswith(('.onnx','.gguf','.jks','.keystore')) for x in files)
-    for asset in ['voice/espeak-ng-data/tr_dict','voice/espeak-ng-data/voices/!v/m3','voice/ipa.tsv','licenses/llama.txt','licenses/voice.txt']:
+    assert not any(x.endswith(('.jks','.keystore')) for x in files)
+    for name,(length,digest) in weights.items():
+        sha=hashlib.sha256()
+        for i in range((length+parts-1)//parts):
+            with z.open(f'assets/offline/{name}.{i}') as f:
+                for piece in iter(lambda:f.read(1024*1024),b''):
+                    sha.update(piece)
+        assert sha.hexdigest()==digest,name
+        print(name,digest)
+    for asset in ['Notice.txt','licenses/hai-terms.txt','licenses/hai-policy.txt','licenses/dfki.txt','voice/espeak-ng-data/tr_dict','voice/espeak-ng-data/voices/!v/m3','voice/ipa.tsv','licenses/llama.txt','licenses/voice.txt']:
         assert len(z.read('assets/'+asset))>0,asset
     assert hashlib.sha256(z.read('assets/ggml-base.bin')).hexdigest()=='60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe'
 PY

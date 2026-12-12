@@ -11,10 +11,10 @@ ONNX Runtime Android 1.22.0
 https://github.com/microsoft/onnxruntime
 MIT (onnxruntime.txt), dependency notices in onnx-third-party.txt.
 
-Optional user-supplied Turkish DFKI voice
+Bundled unmodified Turkish DFKI voice
 https://huggingface.co/rhasspy/piper-voices/tree/787e2bde51f316fdd6727dbe37b765f37c766413/tr/tr_TR/dfki/medium
 A numeric IPA input lookup table is generated from the published interface.
-Neither acoustic weights nor recording samples are included.
+No original recording samples are included.
 DFKI OT recordings, Copyright 2009 DFKI GmbH, CC BY-NC-SA 4.0:
 https://github.com/marytts/dfki-ot-data
 https://creativecommons.org/licenses/by-nc-sa/4.0/

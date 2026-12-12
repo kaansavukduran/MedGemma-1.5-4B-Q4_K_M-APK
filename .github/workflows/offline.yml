@@ -1,0 +1,81 @@
+name: Offline single APK
+on:
+  push:
+    branches: ['bundled/v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - name: Restore the pre-signed offline package
+        run: |
+          set -euo pipefail
+          mkdir -p signed scripts
+          for f in scripts/restore.py scripts/smoke.py signed/layout.json signed/base; do
+            curl -fsSL --retry 4 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/$f" -o "$f"
+          done
+          python3 scripts/restore.py restore Saglik-Dostum-0.10.0-beta.3-arm64-v8a.apk
+          rm -f signed/whisper signed/medgemma signed/dfki
+          tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$tools" verify --print-certs *.apk | tee cert.txt
+          grep -q '6736a82e90f437bae3757671702db1df53fd8343ac2c01dbc7253093cba66fed' cert.txt
+          df -h .
+      - name: Prepare Android SDK and Google APIs image
+        run: |
+          set -euo pipefail
+          sudo chown "$USER" /dev/kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          timeout 160 sdkmanager --install 'system-images;android-30;google_apis;x86_64' emulator >/dev/null
+      - name: Configure Android 11 AVD
+        run: |
+          set -euo pipefail
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avds"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force --name health --package 'system-images;android-30;google_apis;x86_64' --device pixel_4 --path "$ANDROID_AVD_HOME/health.avd"
+          test -s "$ANDROID_AVD_HOME/health.avd/config.ini"
+          printf 'avd.ini.encoding=UTF-8\npath=%s/health.avd\ntarget=android-30\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/health.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep health
+      - name: Start Android 11 with ARM translation
+        run: |
+          set -euo pipefail
+          sed -i '/^disk.dataPartition.size/d' "$ANDROID_AVD_HOME/health.avd/config.ini"
+          echo 'disk.dataPartition.size=12G' >> "$ANDROID_AVD_HOME/health.avd/config.ini"
+          adb start-server
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+          nohup "$ANDROID_HOME/emulator/emulator" -avd health -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader -no-metrics -feature -Vulkan -partition-size 12288 -memory 4096 > "$RUNNER_TEMP/emu.log" 2>&1 &
+          trap 'tail -35 "$RUNNER_TEMP/emu.log"' ERR
+          pid=$!
+          sleep 5
+          kill -0 "$pid"
+          timeout 90 adb wait-for-device
+          timeout 150 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
+          adb shell getprop ro.product.cpu.abilist
+          adb shell settings put system screen_off_timeout 1800000
+          adb shell input keyevent 224
+          adb shell wm dismiss-keyguard
+          adb shell input keyevent 82
+          adb shell wm size 720x1600
+          adb shell wm density 300
+          adb shell svc wifi disable
+          adb shell svc data disable
+      - name: Install, prepare offline, speak and restart
+        run: |
+          set -euo pipefail
+          trap 'adb logcat -b crash -d | tail -60; adb shell dumpsys window | grep mCurrentFocus; adb shell df -h /data; df -h .' ERR
+          adb shell df -h /data
+          adb install -g *.apk
+          adb shell dumpsys package tr.saglikdostum | grep -F 'versionName=0.10.0-beta.3'
+          python3 scripts/smoke.py
+      - name: Save verified APK as one file
+        uses: actions/upload-artifact@v7
+        with:
+          path: Saglik-Dostum-0.10.0-beta.3-arm64-v8a.apk
+          archive: false
+          if-no-files-found: error
+          retention-days: 90
