@@ -3,7 +3,8 @@
 ## 0.9.0-beta.2
 
 - İmzalı ARM64 sürüm paketi, Android 9 ve üstü. Hedef Xiaomi 11T. İşlemci ARMv8.2-A dot product desteği gerektirir.
-- 11 JVM testi geçti. Sessizlik ve altyazı kaynaklı hatalar, ilaç ve olumsuzluk örnekleri, acil ifadeler, bağlam ve yanıt sınırları, yanlış dosya reddi ve Whisper bütünlüğü sınandı. Bu örnekler klinik geçerlilik göstermez.
+- 14 test geçti. Üç Robolectric testi, gerçek Compose ekranında ilk kurulum ve ayarları, ses kontrollerini, uzun basarak ayarlara geçişi ve tercihlerin yeniden okunmasını sınadı. Bazı konuşma durumları testte doğrudan seçildi. Bu ekran testleri telefonda sesli görüşme yapıldığı anlamına gelmez.
+- Diğer 11 JVM testi geçti. Sessizlik ve altyazı kaynaklı hatalar, ilaç ve olumsuzluk örnekleri, acil ifadeler, bağlam ve yanıt sınırları, yanlış dosya reddi ve Whisper bütünlüğü sınandı. Bu örnekler klinik geçerlilik göstermez.
 - Gradle release derlemesi ve kritik Android lint kontrolü geçti. APK imzası, 16 KB zip hizası, ses varlıkları, yerel kütüphaneler ve birleşik izinler doğrulandı. Uygulamada INTERNET izni yok.
 - İmzalama sertifikasının SHA-256 özeti `6736a82e90f437bae3757671702db1df53fd8343ac2c01dbc7253093cba66fed`.
 - Kullanıcı tarafından içe aktarılan MedGemma dosyasının SHA-256 özeti `b31becdf4f39561800505514cce67681604fe449d04dd35c8c92fd7848c6d7bd`. Farklı bir GGUF kabul edilmez.

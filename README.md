@@ -1,8 +1,16 @@
 # Sağlık Dostum
 
+[**Android APK · 0.9.0 Beta 2 (193 MB)**](https://github.com/kaansavukduran/MedGemma-1.5-4B-Q4_K_M-APK/releases/download/v0.9.0-beta.2/Saglik-Dostum-0.9.0-beta.2-arm64-v8a.apk) · [**MedGemma modeli (2,49 GB)**](https://huggingface.co/unsloth/medgemma-1.5-4b-it-GGUF/resolve/3855f948626b7ae42bccd082757f15078c53e758/medgemma-1.5-4b-it-Q4_K_M.gguf?download=true)
+
 Xiaomi 11T için çevrimdışı, sesli Android yardımcısı. Tek dokunuşla Türkçe soru sorulur. Yanıt otomatik olarak erkek sesiyle okunur. Günlük ekranda yalnız ses kontrolleri bulunur.
 
 **Deneysel beta.** Genel sağlık bilgileri hatalı olabilir. Konuşma tanıma sistemi bir sözcüğü veya olumsuzluğu yanlış duyabilir. Tıbbi karar, tanı, ilaç ve tedavi için bir sağlık uzmanına başvurun. Acil durumlarda **112'yi kendiniz arayın**. Uygulama acil çağrı başlatamaz, belirtilerin tümünü tanıyamaz ve güvenli yanıt garantisi vermez. [Google'ın kullanım sınırları](https://developers.google.com/health-ai-developer-foundations/medgemma/model-card).
+
+## Uygulama ekranları
+
+Android arayüz testinden görüntüler. Sırasıyla ilk kurulum, konuşma ve yanıtı tekrar dinleme.
+
+<img src="docs/screens/setup.png" width="30%" alt="İlk kurulum"> <img src="docs/screens/talk.png" width="30%" alt="Konuş düğmesi"> <img src="docs/screens/replay.png" width="30%" alt="Tekrar dinle">
 
 ## İlk kurulum
 
