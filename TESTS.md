@@ -1,5 +1,11 @@
 # Sağlık Dostum doğrulaması
 
+## 0.10.0-beta.3
+
+- İmzalı ARM64 tam APK 2.745.960.688 bayt. SHA-256 özeti `a0e4827f8b5818967f27a2795c5a89637c36eec0fe13de6de548dd9949c50efb`. Önceki beta ile aynı imza sertifikası kullanıldı. APK Signature Scheme v2 doğrulandı. ZIP hizası, birleşik izinler, yerel kütüphaneler ve üç modelin SHA-256 değerleri tam paket üzerinden kontrol edildi. İnternet izni yok.
+- Android release derlemesi, kritik lint denetimi, 11 JVM testi ve 3 Robolectric arayüz testi geçti. Testler ilk ekranda dosya seçimi bulunmadığını, çevrimdışı koşulların açıldığını, denetimleri ve ayarları sınar. Arayüz testlerinde kurulumun bittiği ve mikrofon izninin verildiği durumlar ayrıca canlandırılır.
+- Masaüstünde yapay Türkçe soru → Whisper Base → MedGemma → DFKI denemesi geçti. “Türkiye'nin başkenti neresidir?” sorusunda metne dönüşüm hatasına rağmen model Ankara yanıtını üretti. DFKI ses çıktısı 108.032 örnek. Bu deneme fiziksel telefonda gerçek mikrofonu veya telaffuz kalitesini doğrulamaz.
+
 ## 0.9.0-beta.2
 
 - İmzalı ARM64 sürüm paketi, Android 9 ve üstü. Hedef Xiaomi 11T. İşlemci ARMv8.2-A dot product desteği gerektirir.

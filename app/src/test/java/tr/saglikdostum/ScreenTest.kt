@@ -39,9 +39,10 @@ class ScreenTest {
             org.robolectric.Shadows.shadowOf(rule.activity.application).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
             s.accepted=true
             s.hasModel=true
-            rule.activity::class.java.getDeclaredField("mic\$delegate").apply { isAccessible=true }
-                .let { (it.get(rule.activity) as androidx.compose.runtime.MutableState<Boolean>).value=true }
         }
+        rule.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.STARTED)
+        rule.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+        rule.onNodeWithText("Konuş").assertIsDisplayed()
         return s
     }
     @Test fun statusAndIndependentOptions() {

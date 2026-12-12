@@ -15,7 +15,11 @@ jobs:
           set -euo pipefail
           mkdir -p signed scripts
           for f in scripts/restore.py scripts/smoke.py signed/layout.json signed/base; do
-            curl -fsSL --retry 4 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/$f" -o "$f"
+            source_sha="$GITHUB_SHA"
+            if [[ "$f" == signed/* && "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+              source_sha=18eb79e674285f82feb2891c42f1e974cadad6fe3671cf98765ebee1670f66cf
+            fi
+            curl -fsSL --retry 4 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$source_sha/$f" -o "$f"
           done
           python3 scripts/restore.py restore Saglik-Dostum-0.10.0-beta.3-arm64-v8a.apk
           rm -f signed/whisper signed/medgemma signed/dfki

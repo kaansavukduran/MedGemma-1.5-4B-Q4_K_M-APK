@@ -4,13 +4,13 @@ Bu projenin uygulama kodu [GPL-3.0](LICENSE) ile sunuluyor. Diğer bileşenlerin
 
 | Bileşen | Kaynak ve sağlayıcı | Kullanım ve koşul |
 |---|---|---|
-| MedGemma 1.5 4B IT | [Google](https://huggingface.co/google/medgemma-1.5-4b-it), [Unsloth GGUF](https://huggingface.co/unsloth/medgemma-1.5-4b-it-GGUF) | Kullanıcının yerel modeli, APK dışında. [HAI-DEF](https://developers.google.com/health-ai-developer-foundations/terms) |
+| MedGemma 1.5 4B IT | [Google](https://huggingface.co/google/medgemma-1.5-4b-it), [Unsloth GGUF](https://huggingface.co/unsloth/medgemma-1.5-4b-it-GGUF) | Q4_K_M, tam APK içinde. [HAI-DEF](https://developers.google.com/health-ai-developer-foundations/terms) |
 | llama.cpp | [ggml](https://github.com/ggml-org/llama.cpp) | MIT, metin üretimi |
 | Whisper Base | [OpenAI](https://github.com/openai/whisper), [GGML](https://huggingface.co/ggerganov/whisper.cpp) | MIT, Türkçe konuşma tanıma |
 | whisper.cpp | [ggml](https://github.com/ggml-org/whisper.cpp) | MIT, Android JNI |
 | eSpeak NG | [Duddington, Dunn ve katkıcılar](https://github.com/espeak-ng/espeak-ng/tree/212928b394a96e8fd2096616bfd54e17845c48f6) | GPL-3.0+, hazır tr+m3 sesi. Tam kaynak ve üretim adımları scripts/voice.sh içinde |
 | ONNX Runtime 1.22.0 | [Microsoft](https://github.com/microsoft/onnxruntime) | MIT ve üçüncü taraf bildirimleri |
-| DFKI OT | [DFKI GmbH](https://github.com/marytts/dfki-ot-data), [Piper](https://huggingface.co/rhasspy/piper-voices) | İsteğe bağlı ses, kayıtlar CC BY-NC-SA 4.0, ses ağırlıkları dağıtılmıyor |
+| DFKI OT | [DFKI GmbH](https://github.com/marytts/dfki-ot-data), [Piper](https://huggingface.co/rhasspy/piper-voices) | Tam APK içinde değişiklik yapılmadan kullanılan Türkçe DFKI sesi. Kayıtlar CC BY-NC-SA 4.0. [Ses kartı](app/src/main/assets/licenses/dfki.txt) |
 | Noto Sans | [Google](https://github.com/notofonts) | OFL 1.1, özgün Regular ve Bold |
 | Tasarım | [Kaan Savukduran, Terminal Kadıköy](https://github.com/kaansavukduran/terminalkadikoy) | Koyu zemin ve turuncu vurgu referansı. Simgeler bu proje için vektörle çizildi |
 | AndroidX, Kotlin ve Gradle | [Android](https://developer.android.com/jetpack), [JetBrains](https://kotlinlang.org), [Gradle](https://gradle.org) | Apache-2.0 |
