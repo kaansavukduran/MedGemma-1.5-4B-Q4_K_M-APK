@@ -1,0 +1,4 @@
+{
+    global: Java_tr_saglikdostum_Llm_*;
+    local: *;
+};
