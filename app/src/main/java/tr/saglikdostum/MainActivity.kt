@@ -1,12 +1,167 @@
 package tr.saglikdostum
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.compose.material3.Text
+
+import android.Manifest
+import android.content.*
+import android.content.pm.PackageManager
+import android.media.AudioManager
+import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
+import android.view.WindowManager
+import androidx.activity.*
+import androidx.activity.compose.*
+import androidx.activity.result.contract.ActivityResultContracts.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.*
+import androidx.compose.ui.unit.*
+import androidx.core.content.ContextCompat
 
 class MainActivity : ComponentActivity() {
-    override fun onCreate(state: Bundle?) {
-        super.onCreate(state)
-        setContent { TalkScreen(Mode.READY, false, {}, {}, {}) }
+    private val session by viewModels<Session>()
+    private val noisy=object:BroadcastReceiver() {
+        override fun onReceive(context:Context,intent:Intent) { session.stop() }
+    }
+    private fun permitted()=checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED
+    private var mic by mutableStateOf(false)
+    override fun onStart() {
+        super.onStart()
+        ContextCompat.registerReceiver(this,noisy,IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),ContextCompat.RECEIVER_NOT_EXPORTED)
+    }
+    override fun onResume() {
+        super.onResume()
+        mic=permitted()
+        if(!mic) session.setup=true
+    }
+    override fun onPause() {
+        session.stop()
+        super.onPause()
+    }
+    override fun onStop() {
+        unregisterReceiver(noisy)
+        if(!isChangingConfigurations) session.leave()
+        super.onStop()
+    }
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge(statusBarStyle=SystemBarStyle.dark(0),navigationBarStyle=SystemBarStyle.dark(0))
+        val s=session
+        setContent {
+            val permission=rememberLauncherForActivityResult(RequestPermission()) { ok->
+                mic=ok
+                s.notice=if(ok) "Mikrofon hazır." else "Mikrofon için telefon ayarlarında İzinler bölümünü açın."
+            }
+            var picked by remember { mutableStateOf(Model.MED) }
+            val file=rememberLauncherForActivityResult(OpenDocument()) { uri -> uri?.let { s.install(picked,it) } }
+            val busy=s.active || s.progress>=0
+            DisposableEffect(busy) {
+                if(busy) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                onDispose { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+            }
+            BackHandler(s.active || (s.setup && s.hasModel && mic && s.progress<0)) {
+                if(s.active) s.stop() else s.save()
+            }
+            MaterialTheme(colorScheme=palette) {
+                Surface(color=Ink,modifier=Modifier.fillMaxSize()) {
+                    Box(Modifier.safeDrawingPadding()) {
+                        if(s.setup) {
+                            Setup(s,mic,{ kind -> picked=kind;file.launch(arrayOf("*/*")) },
+                                { permission.launch(Manifest.permission.RECORD_AUDIO) },
+                                { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:$packageName"))) })
+                        } else TalkScreen(s.mode,s.replay && !s.active && s.mode!=Mode.QUIET,{
+                            when {
+                                s.active -> s.stop()
+                                s.mode==Mode.QUIET -> s.louder()
+                                !permitted() -> s.openSetup()
+                                else -> s.begin()
+                            }
+                        },{ s.begin(again=true) },s::openSetup)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Copy(text:String,heading:Boolean=false,color:androidx.compose.ui.graphics.Color=if(heading) White else Muted) {
+    Text(text,fontFamily=Noto,color=color,fontSize=if(heading) 21.sp else 17.sp,
+        fontWeight=if(heading) FontWeight.Bold else FontWeight.Normal,lineHeight=if(heading) 29.sp else 25.sp)
+}
+
+@Composable
+private fun Action(label:String,primary:Boolean=false,enabled:Boolean=true,onClick:()->Unit) {
+    Button(onClick=onClick,enabled=enabled,shape=androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+        modifier=Modifier.fillMaxWidth().heightIn(min=60.dp),
+        colors=ButtonDefaults.buttonColors(containerColor=if(primary) Orange else Panel,contentColor=White)) {
+        Text(label,fontSize=18.sp,lineHeight=26.sp,fontWeight=FontWeight.Bold,fontFamily=Noto)
+    }
+}
+
+@Composable
+private fun Setup(s:Session,mic:Boolean,pick:(Model)->Unit,request:()->Unit,permissions:()->Unit) {
+    val unlocked=s.progress<0 && !s.active
+    var extra by remember { mutableStateOf(false) }
+    val context=LocalContext.current
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=22.dp,vertical=26.dp),
+        verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Image(androidx.compose.ui.res.painterResource(R.drawable.icon),null,Modifier.size(58.dp))
+            Text("Sağlık Dostum",fontFamily=Noto,fontWeight=FontWeight.Bold,color=White,fontSize=27.sp,lineHeight=35.sp)
+        }
+        Copy("Telefonda çalışır. Yanıtlar hatalı olabilir. Tanı ve tedavi için doktorunuza danışın. Acil durumda 112’yi arayın.")
+        HorizontalDivider(color=Panel)
+        Copy(if(s.hasModel) "MedGemma hazır" else "İlk kurulum",true)
+        if(!s.hasModel) {
+            Copy("İndirilenler’den medgemma-1.5-4b-it-Q4_K_M.gguf dosyasını seçin. Telefonda en az 3 GB boş alan gerekir.")
+            Action("Model dosyasını seç",true,unlocked) { pick(Model.MED) }
+        }
+        if(s.progress>=0) {
+            LinearProgressIndicator(progress={s.progress/100f},modifier=Modifier.fillMaxWidth())
+            Copy("Dosya aktarılıyor · %${s.progress}")
+        }
+        if(s.notice.isNotBlank()) Box(Modifier.semantics { liveRegion=LiveRegionMode.Polite }) { Copy(s.notice,color=Accent) }
+        if(!mic) {
+            Action("Mikrofona izin ver",s.hasModel,unlocked,request)
+            if(s.notice.contains("İzinler")) Action("Telefon ayarlarını aç",onClick=permissions)
+        }
+        if(s.mode==Mode.QUIET) Action("Sesi aç",onClick=s::louder)
+        Action(if(s.active) "Durdur" else "Erkek sesini dene",enabled=s.progress<0) {
+            if(s.active) s.stop() else s.begin(test=true)
+        }
+        if(s.hasModel && mic) Action("Konuşma ekranını aç",true,unlocked,s::save)
+        TextButton(onClick={extra=!extra},modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)) {
+            Copy(if(extra)"Ayrıntıları kapat" else "Ses ve diğer ayarlar",color=Accent)
+        }
+        if(extra) {
+            Copy("Erkek sesi",true)
+            Copy(if(s.dfki)"DFKI ses paketi yüklendi." else "Hazır ses · eSpeak NG. İsterseniz tr_TR-dfki-medium.onnx dosyasını ekleyin.")
+            if(s.dfki) Action("Hazır sese dön",enabled=unlocked,onClick=s::basicVoice)
+            else Action("DFKI ses dosyasını seç",enabled=unlocked) { pick(Model.DFKI) }
+            Copy("Konuşma hızı · %${s.speed}")
+            Slider(s.speed.toFloat(),{s.speed=it.toInt()},valueRange=70f..120f,steps=9,enabled=unlocked)
+            Copy("Sessizlik süresi · ${s.pause/1000f} saniye")
+            Slider(s.pause.toFloat(),{s.pause=it.toInt()},valueRange=1500f..5000f,steps=6,enabled=unlocked)
+            Copy("En fazla ${s.limit} cümle")
+            Slider(s.limit.toFloat(),{s.limit=it.toInt()},valueRange=2f..5f,steps=2,enabled=unlocked)
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { Copy("Daha az işlemci kullan") }
+                Switch(s.low,{s.low=it},enabled=unlocked,modifier=Modifier.semantics { contentDescription="Daha az işlemci kullan" })
+            }
+            Action("Konuşmayı unut",enabled=unlocked) { s.forget();s.notice="Oturum temizlendi." }
+            if(s.hasModel) Action("Modeli yeniden yükle",enabled=unlocked) { pick(Model.MED) }
+            Copy("Ayarlara dönmek için Konuş düğmesini basılı tutun.")
+            if(s.latency>0) Copy("Son yanıtın hazırlanması · ${s.latency/1000f} saniye")
+            val mem=android.app.ActivityManager.MemoryInfo()
+            context.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(mem)
+            Copy("Kullanılabilir bellek · ${mem.availMem/1048576} MB")
+            Copy("Sürüm ${BuildConfig.VERSION_NAME} · GPL 3.0\nWhisper ve llama.cpp · MIT\neSpeak NG · GPL 3.0+\nNoto Sans · OFL 1.1\nONNX Runtime · MIT")
+            Copy("MedGemma, Google HAI-DEF koşullarına tabidir. Uygulama acil arama yapmaz.")
+        }
     }
 }
