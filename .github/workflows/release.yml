@@ -9,9 +9,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
       - name: Restore public Whisper asset and verify the signed APK
         shell: bash
         run: |
@@ -19,6 +16,10 @@ jobs:
           tag="${GITHUB_REF_NAME#signed/}"
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]]
           apk="Saglik-Dostum-${tag#v}-arm64-v8a.apk"
+          mkdir signed
+          for f in start end commit notes.md "$apk.sha256"; do
+            curl --retry 4 -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/signed/$f" -o "signed/$f"
+          done
           curl --retry 4 -fsSL 'https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin' -o whisper.bin
           echo "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe  whisper.bin" | sha256sum -c -
           cat signed/start whisper.bin signed/end > "$apk"
@@ -34,4 +35,4 @@ jobs:
           set -euo pipefail
           tag="${GITHUB_REF_NAME#signed/}"
           apk="Saglik-Dostum-${tag#v}-arm64-v8a.apk"
-          gh release create "$tag" --prerelease --target "$(cat signed/commit)" --title "Sağlık Dostum $tag" --notes-file signed/notes.md "$apk" "$apk.sha256"
+          gh release create "$tag" -R "$GITHUB_REPOSITORY" --prerelease --verify-tag --title "Sağlık Dostum $tag" --notes-file signed/notes.md "$apk" "$apk.sha256"
