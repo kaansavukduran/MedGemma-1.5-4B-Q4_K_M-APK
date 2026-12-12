@@ -1,0 +1,59 @@
+name: Android beta smoke test
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Get both public signed packages
+        run: |
+          set -euo pipefail
+          for v in 0.8.0-beta.1 0.9.0-beta.2; do
+            curl -fsSL --retry 3 "https://github.com/$GITHUB_REPOSITORY/releases/download/v$v/Saglik-Dostum-$v-arm64-v8a.apk" -o "$v.apk"
+          done
+          echo '48a05004eec8ddfbeecc7367f05febb7e8033807f065489259e1fbe9e242550f  0.8.0-beta.1.apk' | sha256sum -c -
+          echo '88e806e8985b311fce549e812cf11a0156bd815f26bb8af6e1f853503630e309  0.9.0-beta.2.apk' | sha256sum -c -
+      - name: Start accelerated Android 11 with ARM translation
+        run: |
+          set -euo pipefail
+          sudo chown "$USER" /dev/kvm
+          sdkmanager --install 'system-images;android-30;google_apis;x86_64' emulator platform-tools >/dev/null
+          echo no | avdmanager create avd --force --name health --package 'system-images;android-30;google_apis;x86_64' --device pixel_4
+          nohup "$ANDROID_HOME/emulator/emulator" -avd health -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -no-metrics -memory 3072 > "$RUNNER_TEMP/emu.log" 2>&1 &
+          trap 'tail -35 "$RUNNER_TEMP/emu.log"' ERR
+          timeout 300 adb wait-for-device
+          timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
+          adb shell getprop ro.product.cpu.abilist
+          adb shell input keyevent 82
+          adb shell svc wifi disable
+          adb shell svc data disable
+      - name: Install and update in place, verify launch and sound
+        run: |
+          set -euo pipefail
+          trap 'adb logcat -b crash -d | tail -60; adb shell dumpsys window | grep mCurrentFocus' ERR
+          pkg=tr.saglikdostum
+          for v in 0.8.0-beta.1 0.9.0-beta.2; do
+            adb install -r "$v.apk"
+            adb shell dumpsys package "$pkg" |grep -F "versionName=$v"
+            adb shell am start -W -n "$pkg/.MainActivity"
+            sleep 5
+            adb shell uiautomator dump /sdcard/screen.xml
+            adb exec-out cat /sdcard/screen.xml > screen.xml
+            grep -q 'Model dosyasını seç' screen.xml
+            grep -q 'Erkek sesini dene' screen.xml
+            adb shell pidof "$pkg"
+          done
+          python3 - <<'PY'
+          import xml.etree.ElementTree as E, subprocess, re
+          node = E.parse("screen.xml").find(".//node[@text='Erkek sesini dene']")
+          a,b,c,d = map(int,re.findall(r"\d+",node.get("bounds")))
+          subprocess.run(["adb","shell","input","tap",str((a+c)//2),str((b+d)//2)],check=True)
+          PY
+          sleep 12
+          adb shell uiautomator dump /sdcard/screen.xml
+          adb exec-out cat /sdcard/screen.xml > screen.xml
+          python3 -c 'import xml.etree.ElementTree as E; print([n.get("text") for n in E.parse("screen.xml").iter("node") if n.get("text")])'
+          grep -q 'Ses denemesi bitti' screen.xml
+          adb shell pidof "$pkg"
