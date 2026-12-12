@@ -6,6 +6,7 @@ Bu projenin uygulama kodu [GPL-3.0](LICENSE) ile sunuluyor. Diğer bileşenlerin
 |---|---|---|
 | MedGemma 1.5 4B IT | [Google](https://huggingface.co/google/medgemma-1.5-4b-it), [Unsloth GGUF](https://huggingface.co/unsloth/medgemma-1.5-4b-it-GGUF) | Q4_K_M, tam APK içinde. [HAI-DEF](https://developers.google.com/health-ai-developer-foundations/terms) |
 | llama.cpp | [ggml](https://github.com/ggml-org/llama.cpp) | MIT, metin üretimi |
+| Vosk 0.3.75 ve vosk-model-small-tr-0.3 | [Alpha Cephei](https://alphacephei.com/vosk/models), [Vosk API](https://github.com/alphacep/vosk-api) | Apache-2.0, çevrimdışı canlı konuşma taslağı |
 | Whisper Base | [OpenAI](https://github.com/openai/whisper), [GGML](https://huggingface.co/ggerganov/whisper.cpp) | MIT, Türkçe konuşma tanıma |
 | whisper.cpp | [ggml](https://github.com/ggml-org/whisper.cpp) | MIT, Android JNI |
 | eSpeak NG | [Duddington, Dunn ve katkıcılar](https://github.com/espeak-ng/espeak-ng/tree/212928b394a96e8fd2096616bfd54e17845c48f6) | GPL-3.0+, hazır tr+m3 sesi. Tam kaynak ve üretim adımları scripts/voice.sh içinde |

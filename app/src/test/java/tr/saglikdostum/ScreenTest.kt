@@ -16,6 +16,12 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ScreenTest {
     @get:Rule val rule=createAndroidComposeRule<MainActivity>()
+    // AndroidViewModelFactory may cache its Application across Robolectric activities.
+    // Reopen settings on the same application and clean that store after each test.
+    @After fun clearOptions() {
+        val s=androidx.lifecycle.ViewModelProvider(rule.activity)[Session::class.java]
+        s.getApplication<android.app.Application>().getSharedPreferences("options",0).edit().clear().commit()
+    }
     private fun shot(name:String) {
         rule.runOnIdle {
             val view=rule.activity.window.decorView
@@ -36,12 +42,9 @@ class ScreenTest {
     private fun prepared():Session {
         val s=androidx.lifecycle.ViewModelProvider(rule.activity)[Session::class.java]
         rule.runOnIdle {
-            org.robolectric.Shadows.shadowOf(rule.activity.application).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
             s.accepted=true
             s.hasModel=true
         }
-        rule.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.STARTED)
-        rule.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
         rule.onNodeWithText("Konuş").assertIsDisplayed()
         return s
     }
@@ -53,27 +56,39 @@ class ScreenTest {
             s.limit=2
             s.low=true
             s.save()
+            Assert.assertEquals(80,s.speed)
         }
         rule.runOnIdle {
-            val saved=Session(rule.activity.application)
+            val saved=Session(s.getApplication())
             Assert.assertEquals(80,saved.speed)
             Assert.assertEquals(4000,saved.pause)
             Assert.assertEquals(2,saved.limit)
             Assert.assertTrue(saved.low)
             s.mode=Mode.WAIT
         }
-        rule.onNodeWithText("Dinliyorum · İptal").assertIsDisplayed()
+        rule.onNodeWithText("Dinliyorum").assertIsDisplayed()
         rule.runOnIdle { s.mode=Mode.THINK }
-        rule.onNodeWithText("Hazırlıyorum · İptal").assertIsDisplayed()
+        rule.onNodeWithText("Yanıt hazırlıyorum").assertIsDisplayed()
         rule.runOnIdle { s.mode=Mode.QUIET }
         rule.onNodeWithText("Sesi aç").assertIsDisplayed()
     }
     @Test fun soundControls() {
         val s=prepared()
-        rule.runOnIdle { s.setup=false }
+        rule.runOnIdle {
+            org.robolectric.Shadows.shadowOf(rule.activity.application).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+        }
+        rule.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.STARTED)
+        rule.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
         rule.onNodeWithText("Konuş").assertIsDisplayed()
         shot("talk")
-        rule.runOnIdle { s.mode=Mode.PLAY }
+        rule.runOnIdle {
+            s.mode=Mode.PLAY
+            s.question="Uyku neden önemlidir?"
+            s.answer="Uyku, vücudunuzun dinlenmesine yardımcı olur. Hafızayı ve dikkati destekler."
+        }
+        rule.onNodeWithText(s.question).assertIsDisplayed()
+        rule.onNodeWithText(s.answer).assertIsDisplayed()
+        shot("speaking")
         rule.onNodeWithText("Durdur").assertIsDisplayed()
         rule.onNodeWithText("Tekrar dinle").assertDoesNotExist()
         rule.runOnIdle { s.mode=Mode.READY;s.replay=true }
@@ -81,5 +96,44 @@ class ScreenTest {
         shot("replay")
         rule.onNodeWithText("Konuş").performTouchInput { longClick() }
         rule.onNodeWithText("Erkek sesini dene").assertIsDisplayed()
+    }
+
+    @Test fun previewAndEditing() {
+        val s=prepared()
+        rule.runOnIdle { s.preview="uyku neden";s.mode=Mode.RECORD }
+        rule.onNodeWithText("uyku neden").assertIsDisplayed()
+        rule.onNodeWithText("İptal").assertIsDisplayed()
+        rule.runOnIdle { s.mode=Mode.DECODE }
+        rule.onNodeWithText("Yazıya çeviriyorum").assertIsDisplayed()
+        rule.runOnIdle { s.question="Uyku neden?";s.mode=Mode.THINK }
+        rule.onNodeWithText("Düzelt").performClick()
+        rule.onNode(hasSetTextAction()).assertTextContains("Uyku neden?")
+        rule.onNode(hasSetTextAction()).performTextReplacement("Uyku neden önemlidir?")
+        rule.onNodeWithText("Gönder").assertIsEnabled()
+        shot("typing")
+        rule.onNodeWithContentDescription("Yazıyı temizle").performClick()
+        rule.onNodeWithText("Konuş").assertIsDisplayed()
+    }
+
+    @Test fun typedWithoutMicOrPlayback() {
+        val s=androidx.lifecycle.ViewModelProvider(rule.activity)[Session::class.java]
+        rule.runOnIdle { s.accepted=true;s.hasModel=true }
+        rule.onNodeWithContentDescription("Sesli oku").performClick()
+        rule.onNode(hasSetTextAction()).performTextInput("Kaç mg almalıyım?")
+        rule.onNodeWithText("Gönder").performClick()
+        for(i in 1..100) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            if(rule.runOnIdle { !s.active && s.answer.isNotEmpty() }) break
+            Thread.sleep(15)
+        }
+        rule.runOnIdle { Assert.assertEquals("mode=${s.mode} active=${s.active} notice=${s.notice}",Answers.medicine,s.answer) }
+        rule.onNodeWithText("Kaç mg almalıyım?").assertIsDisplayed()
+        rule.onNodeWithText(Answers.medicine).assertIsDisplayed()
+        rule.onNodeWithText("Tekrar dinle").performScrollTo().assertIsDisplayed()
+        rule.runOnIdle {
+            Assert.assertFalse(Session(s.getApplication()).autoRead)
+            s.leave()
+        }
+        rule.onNodeWithText(Answers.medicine).assertDoesNotExist()
     }
 }

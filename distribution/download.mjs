@@ -1,11 +1,15 @@
 // An Android browser gets one APK even though the release host limits each asset to 2 GiB.
-const file = "Saglik-Dostum-0.10.0-beta.3-arm64-v8a.apk";
-const origin = "https://github.com/kaansavukduran/MedGemma-1.5-4B-Q4_K_M-APK/releases/download/v0.10.0-beta.3/origin-";
-const part = 1372980344;
-const size = 2 * part;
-const etag = '"a0e4827f8b5818967f27a2795c5a89637c36eec0fe13de6de548dd9949c50efb"';
+function release(version, part, hash) {
+  return {
+    file: "Saglik-Dostum-" + version + "-arm64-v8a.apk",
+    origin: "https://github.com/kaansavukduran/MedGemma-1.5-4B-Q4_K_M-APK/releases/download/v" + version + "/origin-",
+    part, size: part * 2, etag: '"' + hash + '"'
+  };
+}
+const previous = release("0.10.0-beta.3", 1372980344, "a0e4827f8b5818967f27a2795c5a89637c36eec0fe13de6de548dd9949c50efb");
+const current = release("0.11.0-beta.4", 1396323587, "a2402b1c4c53019939d83b558e575c9ce51cb3bd95c76df5fd05a73e3d531f31");
 
-function bounds(header) {
+function bounds(header, size) {
   const match = /^bytes=(\d*)-(\d*)$/.exec(header);
   if (!match || !(match[1] || match[2])) return null;
   const start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]));
@@ -13,7 +17,7 @@ function bounds(header) {
   return start <= end ? [start, end] : null;
 }
 
-async function source(index, start, end) {
+async function source({origin, part}, index, start, end) {
   const range = start !== 0 || end !== part - 1;
   const headers = { "Accept-Encoding": "identity", "User-Agent": "Saglik-Dostum-Downloads/1.0" };
   if (range) headers.Range = "bytes=" + start + "-" + end;
@@ -28,7 +32,7 @@ async function source(index, start, end) {
 }
 
 
-function landing(method) {
+function landing(method, file) {
   const html = `<!doctype html>
 <html lang="tr">
 <head>
@@ -62,16 +66,16 @@ input{width:100%;padding:12px;margin-top:14px;font-size:16px}
 <svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true"><path fill="#ff8147" d="M24 44C20 39 2 27 2 15A12 12 0 0 1 24 9A12 12 0 0 1 46 15C46 27 28 39 24 44Z"/><path fill="none" stroke="#15161b" stroke-width="3.1" stroke-linecap="round" d="M12 18v3m6-8v13m6-10v16m6-20v14m6-9v4"/></svg>
 <h1>Sağlık Dostum</h1>
 </header>
-<p>MedGemma ve Türkçe erkek sesi tek dosyada. Kurulumdan sonra internet gerekmez.</p>
+<p>Konuşun veya yazın. Sorunuzu ve yanıtı ekranda görün. Türkçe sesli okumayı istediğinizde kapatın.</p>
 <a id="apk" href="/indir" download="${file}"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>APK’yı indir</a>
-<p class="small">Android · 2,75 GB · Beta 3<br>İndirmeden önce 9 GB boş alan ayırın.</p>
+<p class="small">Android · 2,79 GB · Beta 4<br>İndirmeden önce 9 GB boş alan ayırın.</p>
 <p id="msg" role="status"></p>
 <div id="help"><strong>İndirme başlamadı mı?</strong>
 <p>Bağlantıyı kopyalayın. Chrome’u açıp adres çubuğuna yapıştırın ve Git’e dokunun.</p>
 <button id="copy" type="button" hidden>İndirme bağlantısını kopyala</button>
 <input id="url" readonly aria-label="İndirme bağlantısı" hidden>
 </div>
-<p class="small">Dosya inince İndirilenler’den açıp Yükle’ye dokunun. İlk açılışta koşulları inceleyin ve mikrofon iznini verin.</p>
+<p class="small">Önceki sürümü kaldırmayın. İndirilenler’den APK’yı açıp Güncelle’ye dokunun. İlk kez kuruyorsanız Yükle’yi seçin. MedGemma ve Türkçe ses pakete dahildir.</p>
 <p class="small">Yalnızca genel bilgi içindir. Yanıtlar hatalı olabilir. Acil durumda 112’yi arayın.</p>
 </main>
 <script>
@@ -107,11 +111,13 @@ export default {
     const path = new URL(request.url).pathname;
     if (!["GET", "HEAD"].includes(request.method))
       return new Response(null, { status: 405, headers: {Allow: "GET, HEAD"} });
-    if (path === "/") return landing(request.method);
+    if (path === "/") return landing(request.method, current.file);
+    const target = path === "/" + previous.file ? previous : current;
+    const {file, size, part, etag} = target;
     if (path !== "/indir" && path !== "/" + file) return new Response(null, { status: 404 });
     const ifRange = request.headers.get("If-Range");
     const range = (!ifRange || ifRange === etag) && request.headers.get("Range");
-    const segment = range ? bounds(range) : [0, size - 1];
+    const segment = range ? bounds(range, size) : [0, size - 1];
     if (!segment) return new Response(null, { status: 416, headers: {"Content-Range": "bytes */" + size} });
     const [first, last] = segment;
     const length = last - first + 1;
@@ -127,14 +133,14 @@ export default {
     const i = Math.floor(first / part);
     const j = Math.floor(last / part);
     try {
-      const data = await source(i, first % part, i === j ? last % part : part - 1);
+      const data = await source(target, i, first % part, i === j ? last % part : part - 1);
       if (i === j) return new Response(data, init);
       const { readable, writable } = new FixedLengthStream(length);
       // Open the second connection only when needed. Keep bytes out of the JS heap.
       ctx.waitUntil((async () => {
         try {
           await data.pipeTo(writable, { preventClose: true });
-          const next = await source(j, 0, last % part);
+          const next = await source(target, j, 0, last % part);
           await next.pipeTo(writable);
         } catch {
           await writable.abort().catch(() => {});
