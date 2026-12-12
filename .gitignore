@@ -12,3 +12,4 @@ local.properties
 *.aab
 *.log
 app/src/main/assets/voice/
+.kotlin/

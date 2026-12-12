@@ -3,7 +3,7 @@
     <application android:theme="@style/AppTheme" android:label="Sağlık Dostum"
         android:icon="@drawable/icon" android:allowBackup="false"
         android:fullBackupContent="false" android:usesCleartextTraffic="false"
-        android:extractNativeLibs="false">
+        >
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
