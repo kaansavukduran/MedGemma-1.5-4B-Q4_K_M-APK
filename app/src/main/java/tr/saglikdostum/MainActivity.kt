@@ -54,38 +54,27 @@ class MainActivity : ComponentActivity() {
         setContent {
             val permission=rememberLauncherForActivityResult(RequestPermission()) { ok->
                 mic=ok
-                s.notice=if(ok) "" else "Mikrofon için telefon ayarlarında İzinler bölümünü açın."
+                s.notice=if(ok) "" else "Mikrofon izni yok. Sorunuzu yazabilirsiniz."
+                if(ok && !s.setup) s.begin()
             }
-            var asked by rememberSaveable { mutableStateOf(false) }
-            fun ask() {
-                asked=true
-                permission.launch(Manifest.permission.RECORD_AUDIO)
-            }
-            LaunchedEffect(s.accepted,s.hasModel,mic) {
-                if(s.accepted && s.hasModel && !mic && !asked) ask()
-            }
+            fun ask() { permission.launch(Manifest.permission.RECORD_AUDIO) }
             val busy=s.active || s.progress>=0
             DisposableEffect(busy) {
                 if(busy) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 onDispose { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
             }
-            BackHandler(s.active || (s.setup && s.hasModel && mic && s.progress<0)) {
+            BackHandler(s.active || (s.setup && s.hasModel && s.progress<0)) {
                 if(s.active) s.stop() else s.save()
             }
             MaterialTheme(colorScheme=palette) {
                 Surface(color=Ink,modifier=Modifier.fillMaxSize()) {
                     Box(Modifier.safeDrawingPadding()) {
-                        if(!s.accepted || !s.hasModel || !mic || s.setup) {
+                        if(!s.accepted || !s.hasModel || s.setup) {
                             Setup(s,mic,{ ask() },
                                 { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:$packageName"))) })
-                        } else TalkScreen(s.mode,s.replay && !s.active && s.mode!=Mode.QUIET,{
-                            when {
-                                s.active -> s.stop()
-                                s.mode==Mode.QUIET -> s.louder()
-                                !permitted() -> mic=false
-                                else -> s.begin()
-                            }
-                        },{ s.begin(again=true) },s::openSetup)
+                        } else TalkScreen(s) {
+                            if(permitted()) s.begin() else ask()
+                        }
                     }
                 }
             }
@@ -117,7 +106,7 @@ private fun Setup(s:Session,mic:Boolean,request:()->Unit,permissions:()->Unit) {
     if(legal) {
         BackHandler { legal=false }
         val terms=remember {
-            listOf("Notice.txt","licenses/hai-terms.txt","licenses/hai-policy.txt","licenses/dfki.txt","licenses/voice.txt")
+            listOf("Notice.txt","licenses/hai-terms.txt","licenses/hai-policy.txt","licenses/dfki.txt","licenses/voice.txt","licenses/vosk.txt")
                 .joinToString("\n\n") { context.assets.open(it).bufferedReader().use { reader -> reader.readText() } }
         }
         Column(Modifier.fillMaxSize().padding(20.dp)) {
@@ -160,13 +149,12 @@ private fun Setup(s:Session,mic:Boolean,request:()->Unit,permissions:()->Unit) {
             Copy("Sizi duyabilmem için mikrofon izni gerekiyor.")
             Action("Mikrofona izin ver",true,unlocked,request)
             Action("Telefon ayarlarını aç",onClick=permissions)
-            return@Column
         }
         if(s.mode==Mode.QUIET) Action("Sesi aç",onClick=s::louder)
         Action(if(s.active) "Durdur" else "Erkek sesini dene",enabled=s.progress<0) {
             if(s.active) s.stop() else s.begin(test=true)
         }
-        if(s.hasModel && mic) Action("Konuşma ekranını aç",true,unlocked,s::save)
+        if(s.hasModel) Action("Konuşma ekranını aç",true,unlocked,s::save)
         TextButton(onClick={extra=!extra},modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)) {
             Copy(if(extra)"Ayrıntıları kapat" else "Ses ve diğer ayarlar",color=Accent)
         }
@@ -184,14 +172,14 @@ private fun Setup(s:Session,mic:Boolean,request:()->Unit,permissions:()->Unit) {
                 Switch(s.low,{s.low=it},enabled=unlocked,modifier=Modifier.semantics { contentDescription="Daha az işlemci kullan" })
             }
             Action("Konuşmayı unut",enabled=unlocked) { s.forget();s.notice="Oturum temizlendi." }
-            if(s.hasModel && mic) Action("Kaydet ve konuş",true,unlocked,s::save)
+            if(s.hasModel) Action("Kaydet ve konuş",true,unlocked,s::save)
             Action("Kullanım koşulları") { legal=true }
             Copy("Ayarlara dönmek için Konuş düğmesini basılı tutun.")
             if(s.latency>0) Copy("Son yanıtın hazırlanması · ${s.latency/1000f} saniye")
             val mem=android.app.ActivityManager.MemoryInfo()
             context.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(mem)
             Copy("Kullanılabilir bellek · ${mem.availMem/1048576} MB")
-            Copy("Sürüm ${BuildConfig.VERSION_NAME} · GPL 3.0\nWhisper ve llama.cpp · MIT\neSpeak NG · GPL 3.0+\nNoto Sans · OFL 1.1\nONNX Runtime · MIT")
+            Copy("Sürüm ${BuildConfig.VERSION_NAME} · GPL 3.0\nWhisper ve llama.cpp · MIT\neSpeak NG · GPL 3.0+\nNoto Sans · OFL 1.1\nONNX Runtime · MIT\nVosk · Apache 2.0")
             Copy("MedGemma, Google HAI-DEF koşullarına tabidir. Uygulama acil arama yapmaz.")
         }
     }

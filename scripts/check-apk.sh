@@ -16,7 +16,7 @@ from bundle import weights, parts
 with zipfile.ZipFile(sys.argv[1]) as z:
     assert z.testzip() is None
     files = z.namelist()
-    for lib in ['sdllm','sdasr','sdvoice','onnxruntime','onnxruntime4j_jni']:
+    for lib in ['sdllm','sdasr','sdvoice','vosk','captions','onnxruntime','onnxruntime4j_jni']:
         assert 'lib/arm64-v8a/lib'+lib+'.so' in files, lib
     assert not any(x.endswith(('.jks','.keystore')) for x in files)
     for name,(length,digest) in weights.items():
@@ -29,6 +29,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
         print(name,digest)
     for asset in ['Notice.txt','licenses/hai-terms.txt','licenses/hai-policy.txt','licenses/dfki.txt','voice/espeak-ng-data/tr_dict','voice/espeak-ng-data/voices/!v/m3','voice/ipa.tsv','licenses/llama.txt','licenses/voice.txt']:
         assert len(z.read('assets/'+asset))>0,asset
+    assert hashlib.sha256(z.read('assets/live-tr.zip')).hexdigest()=='8c8d07cec1bce31add14967c16891c84152cdf76d391e33c08278119b9ea96e5'
     assert hashlib.sha256(z.read('assets/ggml-base.bin')).hexdigest()=='60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe'
 PY
 sha256sum "$apk"

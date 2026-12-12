@@ -1,6 +1,18 @@
 package tr.saglikdostum
 
 import androidx.compose.foundation.*
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.draw.clip
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -29,7 +41,7 @@ val palette = darkColorScheme(primary = Accent, onPrimary = Ink, background = In
 
 enum class Mode(val label:String) {
     READY("Konuş"), WAIT("Dinliyorum"), RECORD("Dinliyorum"),
-    THINK("Hazırlıyorum"), PLAY("Durdur"), QUIET("Sesi aç"), RETRY("Tekrar dene")
+    DECODE("Yazıya çeviriyorum"), THINK("Yanıt hazırlıyorum"), PLAY("Durdur"), QUIET("Sesi aç"), RETRY("Tekrar dene")
 }
 
 @Composable
@@ -67,48 +79,203 @@ fun SoundSymbol(mode: Mode, modifier: Modifier, replay: Boolean = false) {
     }
 }
 
+@Composable
+private fun Label(value:String, size:Int=18, color:Color=White, bold:Boolean=false, center:Boolean=false, modifier:Modifier=Modifier) {
+    Text(value,fontFamily=Noto,fontSize=size.sp,lineHeight=(size+8).sp,color=color,
+        fontWeight=if(bold) FontWeight.Bold else FontWeight.Normal,
+        textAlign=if(center) TextAlign.Center else TextAlign.Start,modifier=modifier)
+}
+
+@Composable
+private fun Meter(level:Float, idle:Boolean=false) {
+    val history=remember { mutableStateListOf<Float>().apply { repeat(23) { add(0f) } } }
+    LaunchedEffect(level) {
+        history.removeAt(0)
+        history.add(kotlin.math.sqrt(level))
+    }
+    Canvas(Modifier.width(210.dp).height(80.dp)) {
+        val motif=listOf(5,8,16,9,20,32,19,12,25,43,31,16,28,37,26,12,21,28,16,10,14,7,4)
+        val step=size.width/23
+        for(i in motif.indices) {
+            val h=if(idle) motif[i]/48f else 0.07f+history[i]*0.93f
+            val x=(i+0.5f)*step
+            drawLine(if(idle && i !in 5..17) Color(0xffa75437) else Accent,
+                Offset(x,center.y*(1-h)),Offset(x,center.y*(1+h)),step*0.54f,StrokeCap.Round)
+        }
+    }
+}
+
+@Composable
+private fun Status(s:Session) {
+    var seconds by remember(s.started) { mutableLongStateOf(0) }
+    LaunchedEffect(s.started) {
+        while(true) {
+            seconds=((android.os.SystemClock.elapsedRealtime()-s.started)/1000).coerceAtLeast(0)
+            delay(1000)
+        }
+    }
+    val label=when(s.mode) {
+        Mode.WAIT -> "Dinliyorum"
+        Mode.RECORD -> "Sizi duyuyorum"
+        Mode.DECODE -> "Yazıya çeviriyorum"
+        Mode.THINK -> "Yanıt hazırlıyorum"
+        Mode.PLAY -> "Sesli okuyorum"
+        else -> return
+    }
+    Row(Modifier.fillMaxWidth().padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {
+        if(s.mode==Mode.THINK || s.mode==Mode.DECODE)
+            CircularProgressIndicator(Modifier.size(21.dp),strokeWidth=3.dp,color=Accent)
+        else SoundSymbol(if(s.mode==Mode.PLAY) Mode.QUIET else Mode.RECORD,Modifier.size(26.dp))
+        Spacer(Modifier.width(10.dp))
+        Label(label,18,Accent,true,modifier=Modifier.weight(1f).semantics { liveRegion=LiveRegionMode.Polite })
+        if(s.started>0) Label("$seconds sn",16,Muted)
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun TalkScreen(mode:Mode, replay:Boolean, act:()->Unit, repeat:()->Unit, settings:()->Unit) {
+fun TalkScreen(s:Session, listen:()->Unit) {
     val haptic=LocalHapticFeedback.current
-    val processing=mode==Mode.THINK
-    val listening=mode==Mode.WAIT || mode==Mode.RECORD
-    val busy=processing || listening
-    val label=if(busy) mode.label+" · İptal" else mode.label
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=24.dp,vertical=36.dp),
-        horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-        Surface(shape=RoundedCornerShape(20.dp),color=if(processing) Panel else Orange,
-            modifier=Modifier.widthIn(max=420.dp).fillMaxWidth()) {
-            Column(Modifier.combinedClickable(role=Role.Button,
-                onLongClickLabel="Kurulum ve ses ayarları",
-                onLongClick=if(mode==Mode.READY || mode==Mode.RETRY) settings else null,
-                onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); act() })
-                .semantics(mergeDescendants = true) {
-                    liveRegion=LiveRegionMode.Polite
-                    stateDescription=when(mode) {
-                        Mode.WAIT -> "Mikrofon açık"
-                        Mode.RECORD -> "Konuşmanızı duyuyorum"
-                        else -> "Mikrofon kapalı"
+    val focus=LocalFocusManager.current
+    val keyboard=LocalSoftwareKeyboardController.current
+    val request=remember { FocusRequester() }
+    val scroll=rememberScrollState()
+    val listening=s.mode==Mode.RECORD || s.mode==Mode.WAIT
+    val transcribing=listening || s.mode==Mode.DECODE
+    val busy=transcribing || s.mode==Mode.THINK || s.mode==Mode.PLAY
+    val writing=s.draft.isNotEmpty()
+    fun dismiss() { focus.clearFocus();keyboard?.hide() }
+    fun send() {
+        if(s.draft.isNotBlank() && s.draft.length<=650 && !s.active) {
+            dismiss()
+            s.send()
+        }
+    }
+    LaunchedEffect(s.preview,s.question,s.answer,transcribing) {
+        scroll.scrollTo(if(transcribing && s.preview.isNotEmpty()) scroll.maxValue else 0)
+    }
+    Column(Modifier.fillMaxSize().imePadding().padding(horizontal=19.dp,vertical=8.dp),
+        horizontalAlignment=Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth().heightIn(min=56.dp),verticalAlignment=Alignment.CenterVertically) {
+            Image(painterResource(R.drawable.icon),null,Modifier.size(42.dp))
+            Spacer(Modifier.width(5.dp))
+            Label("Sağlık Dostum",21,White,true,modifier=Modifier.weight(1f))
+            IconButton(onClick={ dismiss();s.openSetup() },enabled=!busy,modifier=Modifier.semantics { contentDescription="Ayarlar" }) {
+                Canvas(Modifier.size(25.dp)) {
+                    val stroke=2.dp.toPx()
+                    listOf(0.32f,0.7f,0.43f).forEachIndexed { n,x ->
+                        val y=size.height*(n+0.5f)/3f
+                        drawLine(Muted,Offset(0f,y),Offset(size.width,y),stroke,StrokeCap.Round)
+                        drawCircle(Ink,3.5.dp.toPx(),Offset(x*size.width,y))
+                        drawCircle(Muted,3.dp.toPx(),Offset(x*size.width,y),style=Stroke(stroke))
                     }
-                }.heightIn(min=250.dp).padding(16.dp),horizontalAlignment=Alignment.CenterHorizontally,
-                verticalArrangement=Arrangement.Center) {
-                if(processing) CircularProgressIndicator(Modifier.size(74.dp),color=Accent,strokeWidth=6.dp)
-                else SoundSymbol(mode,Modifier.size(92.dp))
-                Spacer(Modifier.height(22.dp))
-                Text(label,color=Color.White,fontFamily=Noto,fontSize=if(busy) 25.sp else 32.sp,
-                    lineHeight=40.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center)
+                }
             }
         }
-        Spacer(Modifier.height(24.dp))
-        Box(Modifier.heightIn(min=80.dp),contentAlignment=Alignment.Center) {
-            if(replay) Button(onClick=repeat,shape=RoundedCornerShape(16.dp),
-                colors=ButtonDefaults.buttonColors(containerColor=Panel,contentColor=White),
-                border=BorderStroke(1.dp,Color(0xff666a79)),
-                modifier=Modifier.widthIn(max=420.dp).fillMaxWidth().heightIn(min=80.dp)) {
-                SoundSymbol(Mode.READY,Modifier.size(34.dp),true)
+        HorizontalDivider(color=Color(0xff393b45))
+        if(busy) Status(s)
+        if(s.notice.isNotBlank()) Label(s.notice,17,Accent,modifier=Modifier.fillMaxWidth().padding(vertical=6.dp).semantics { liveRegion=LiveRegionMode.Polite })
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(vertical=12.dp),
+            horizontalAlignment=Alignment.CenterHorizontally,
+            verticalArrangement=if(transcribing || s.question.isEmpty()) Arrangement.Center else Arrangement.Top) {
+            when {
+                transcribing -> {
+                    if(listening) Meter(s.level)
+                    Spacer(Modifier.height(16.dp))
+                    if(s.preview.isNotEmpty()) {
+                        Label("Canlı taslak",16,Muted,true)
+                        Spacer(Modifier.height(6.dp))
+                        Label(s.preview,24,White,true,true)
+                    } else Label(when {
+                        s.mode==Mode.DECODE || s.previewFailed -> "Konuşmanız bitince metin burada görünecek."
+                        s.mode==Mode.RECORD -> "Konuşmaya devam edin."
+                        else -> "Şimdi konuşabilirsiniz."
+                    },22,White,true,true)
+                    if(listening) Label("Sustuğunuzda yanıtlayacağım.",17,Muted,center=true,modifier=Modifier.padding(top=12.dp))
+                }
+                s.question.isNotEmpty() -> {
+                    Column(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(16.dp)).padding(horizontal=16.dp,vertical=12.dp)) {
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            Label("Sorunuz",16,Muted,true,modifier=Modifier.weight(1f))
+                            if(!writing && s.question.length<=650) TextButton(onClick={
+                                val original=s.question
+                                s.stop()
+                                s.draft=original
+                            }) { Label("Düzelt",17,Accent,true) }
+                        }
+                        Label(s.question,20)
+                    }
+                    Spacer(Modifier.height(18.dp))
+                    if(s.answer.isNotBlank()) {
+                        Label("Yanıt",17,Accent,true,modifier=Modifier.fillMaxWidth())
+                        Spacer(Modifier.height(5.dp))
+                        Label(s.answer,22,modifier=Modifier.fillMaxWidth())
+                        if(!busy && s.replay) TextButton(onClick={ dismiss();s.begin(again=true) },
+                            modifier=Modifier.align(Alignment.Start).heightIn(min=52.dp)) {
+                            SoundSymbol(Mode.READY,Modifier.size(22.dp),true)
+                            Spacer(Modifier.width(10.dp))
+                            Label("Tekrar dinle",18,Accent,true)
+                        }
+                    } else if(!busy) Label("Yanıt hazırlanmadı. Sorunuzu düzenleyip yeniden gönderebilirsiniz.",17,Muted)
+                }
+                else -> {
+                    Meter(0f,true)
+                    Spacer(Modifier.height(22.dp))
+                    Label("Size nasıl yardımcı\nolabilirim?",28,White,true,true)
+                    Spacer(Modifier.height(14.dp))
+                    Label("Konuş’a dokunun veya\nsorunuzu aşağıya yazın.",19,Muted,center=true)
+                }
+            }
+        }
+        if(!busy) {
+            Row(Modifier.fillMaxWidth().heightIn(min=52.dp),verticalAlignment=Alignment.CenterVertically) {
+                Label("Sesli oku",17,Muted,true,modifier=Modifier.weight(1f))
+                Switch(checked=s.autoRead,onCheckedChange={s.toggleRead()},modifier=Modifier.semantics { contentDescription="Sesli oku" })
+            }
+            OutlinedTextField(value=s.draft,onValueChange={s.draft=it},modifier=Modifier.fillMaxWidth().focusRequester(request),
+                textStyle=TextStyle(fontFamily=Noto,fontSize=20.sp,lineHeight=28.sp,color=White),
+                placeholder={ Label("Sorunuzu yazın",18,Muted) },maxLines=3,
+                keyboardOptions=KeyboardOptions(capitalization=KeyboardCapitalization.Sentences,autoCorrectEnabled=false,imeAction=ImeAction.Send),
+                keyboardActions=KeyboardActions(onSend={send()}),isError=s.draft.length>650,
+                shape=RoundedCornerShape(15.dp),
+                colors=OutlinedTextFieldDefaults.colors(unfocusedContainerColor=Panel,focusedContainerColor=Panel,unfocusedBorderColor=Color(0xff717581)),
+                trailingIcon=if(writing) {{ IconButton(onClick={s.draft=""},modifier=Modifier.semantics{contentDescription="Yazıyı temizle"}) {Label("×",26,White)} }} else null)
+            if(s.draft.length>650) Label("En fazla 650 karakter yazabilirsiniz.",16,Accent)
+            Spacer(Modifier.height(12.dp))
+        }
+        val sendMode=writing && !busy
+        val label=when {
+            s.mode==Mode.PLAY -> "Durdur"
+            busy -> "İptal"
+            sendMode -> "Gönder"
+            s.mode==Mode.QUIET -> "Sesi aç"
+            else -> "Konuş"
+        }
+        val enabled=!sendMode || (s.draft.isNotBlank() && s.draft.length<=650)
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if(!enabled || busy) Panel else Orange)
+            .combinedClickable(enabled=enabled,role=Role.Button,
+                onLongClick=if(!busy && !writing) ({ dismiss();s.openSetup() }) else null,
+                onLongClickLabel="Ayarlar",
+                onClick={
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    dismiss()
+                    when {
+                        busy -> s.stop()
+                        sendMode -> send()
+                        s.mode==Mode.QUIET -> s.louder()
+                        else -> listen()
+                    }
+                }).heightIn(min=76.dp).padding(10.dp),
+            verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center) {
+            if(!sendMode) {
+                SoundSymbol(if(busy) Mode.PLAY else s.mode,Modifier.size(34.dp))
                 Spacer(Modifier.width(12.dp))
-                Text("Tekrar dinle",fontFamily=Noto,fontWeight=FontWeight.Bold,fontSize=23.sp,lineHeight=32.sp)
             }
+            Label(label,25,if(enabled) White else Muted,true)
         }
+        Spacer(Modifier.height(8.dp))
+    }
+    LaunchedEffect(writing,busy) {
+        if(writing && !busy) { request.requestFocus();keyboard?.show() }
     }
 }

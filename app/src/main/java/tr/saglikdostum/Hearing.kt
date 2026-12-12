@@ -33,7 +33,7 @@ object Hearing {
 
     /** RECORD_AUDIO permission must already be granted by the calling activity. */
     @SuppressLint("MissingPermission")
-    fun listen(silenceMs: Int, onSpeech: () -> Unit): FloatArray {
+    fun listen(silenceMs: Int, captions:Captions, level:(Float)->Unit, onSpeech: () -> Unit): FloatArray {
         val id = generation
         if (id and 1L != 0L) return FloatArray(0)
         val mono = AudioFormat.CHANNEL_IN_MONO
@@ -49,7 +49,7 @@ object Hearing {
             if (generation != id) return FloatArray(0)
             recorder.startRecording()
             check(recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "Microphone busy" }
-            return capture(recorder, silenceMs, id, onSpeech)
+            return capture(recorder, silenceMs, id, captions, level, onSpeech)
         } finally {
             try {
                 if (recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING) recorder.stop()
@@ -59,7 +59,7 @@ object Hearing {
         }
     }
 
-    private fun capture(recorder: AudioRecord, silenceMs: Int, id: Long, onSpeech: () -> Unit): FloatArray {
+    private fun capture(recorder: AudioRecord, silenceMs: Int, id: Long, captions:Captions, level:(Float)->Unit, onSpeech: () -> Unit): FloatArray {
         val raw = ShortArray(FRAME)
         val audio = FloatArray(MAX_SAMPLES)
         val pauseSamples = silenceMs.coerceIn(500, 6000) * (RATE / 1000)
@@ -91,6 +91,8 @@ object Hearing {
                     energy += sample.toDouble() * sample
                 }
                 val rms = sqrt(energy / FRAME)
+                captions.push(raw)
+                if(total % (FRAME*5)==0) level((rms/2300.0).toFloat().coerceIn(0f,1f))
                 val threshold = maxOf(if (start < 0) 125.0 else 90.0, noise * 2.6)
                 if (rms > threshold) {
                     burst++

@@ -27,6 +27,24 @@ class Session(private val app:Application):AndroidViewModel(app) {
     @Volatile private var id=0L
     private var working by mutableStateOf(false)
     var mode by mutableStateOf(Mode.READY)
+    var draft by mutableStateOf("")
+    var preview by mutableStateOf("")
+    var previewFailed by mutableStateOf(false)
+    var level by mutableFloatStateOf(0f)
+    var question by mutableStateOf("")
+    var answer by mutableStateOf("")
+    var started by mutableLongStateOf(0L)
+    var autoRead by mutableStateOf(prefs.getBoolean("autoRead",true))
+        private set
+    fun toggleRead() {
+        autoRead=!autoRead
+        prefs.edit().putBoolean("autoRead",autoRead).apply()
+        if(!autoRead && mode==Mode.PLAY) stop()
+    }
+    fun send() {
+        if(draft.isBlank() || draft.length>650 || active) return
+        begin(typed=draft.trim())
+    }
     var replay by mutableStateOf(false)
     var accepted by mutableStateOf(prefs.getBoolean("hai20241115",false))
     var hasModel by mutableStateOf(Model.entries.all { it.installed(app) })
@@ -47,7 +65,7 @@ class Session(private val app:Application):AndroidViewModel(app) {
     }
     fun openSetup() { stop(); setup=true;notice="" }
     fun forget() {
-        stop();replay=false
+        stop();replay=false;question="";answer="";draft=""
         executor.execute { last="";clearPcm();history.clear() }
     }
     fun leave() {
@@ -63,6 +81,7 @@ class Session(private val app:Application):AndroidViewModel(app) {
             runCatching { Llm.cancel() }
             audio.abandonAudioFocusRequest(focus)
         }
+        preview="";level=0f
         mode=Mode.READY
         if(progress<0 && hasModel) notice=""
     }
@@ -100,18 +119,29 @@ class Session(private val app:Application):AndroidViewModel(app) {
         runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC,maxOf(1,max/3),AudioManager.FLAG_SHOW_UI) }
         mode=Mode.READY
     }
-    fun begin(test:Boolean=false,again:Boolean=false) {
+    fun begin(test:Boolean=false,again:Boolean=false,typed:String?=null) {
         if(!accepted || !hasModel || working || progress>=0) return
-        if(audio.getStreamVolume(AudioManager.STREAM_MUSIC)==0) {
+        val voiceInput=!again && !test && typed==null
+        val audible=audio.getStreamVolume(AudioManager.STREAM_MUSIC)>0
+        if(!audible && (test || again)) {
             mode=Mode.QUIET;notice="Medya sesini açın.";return
         }
-        if(audio.mode!=AudioManager.MODE_NORMAL ||
-            audio.requestAudioFocus(focus)!=AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-            notice="Ses şu anda kullanımda. Daha sonra tekrar deneyin.";mode=Mode.RETRY;return
+        val wantAudio=audible && (autoRead || test || again)
+        val focused=(voiceInput || wantAudio) && audio.mode==AudioManager.MODE_NORMAL &&
+            audio.requestAudioFocus(focus)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        if(!focused && typed==null) {
+            notice="Ses şu anda kullanımda. Yazabilir veya daha sonra tekrar deneyebilirsiniz."
+            mode=Mode.RETRY;return
         }
+        val read=focused && wantAudio
         val turn=++id
         working=true
-        mode=if(test || again) Mode.PLAY else Mode.WAIT
+        started=SystemClock.elapsedRealtime()
+        preview="";previewFailed=false;level=0f
+        mode=when { test || again -> Mode.PLAY; voiceInput -> Mode.WAIT; else -> Mode.THINK }
+        if(typed!=null) {
+            question=typed;answer="";draft="";replay=false
+        }
         notice=if(test) "Ses deneniyor…" else ""
         val ratio=speed/100f
         val delayMs=pause
@@ -144,24 +174,40 @@ class Session(private val app:Application):AndroidViewModel(app) {
                     test -> say("Merhaba. Ben Sağlık Dostum. Sesimi rahat duyabiliyor musunuz?")
                     again -> say(last,true)
                     else -> {
-                        // A brief cue before recording. Never feed the cue into the recognizer.
-                        executorBeep()
-                        Thread.sleep(180)
-                        checkTurn()
-                        Hearing.reset()
-                        checkTurn()
-                        val data=Hearing.listen(delayMs) { update { mode=Mode.RECORD } }
+                        val question=typed ?: run {
+                            if(audible) { executorBeep();Thread.sleep(180) }
+                            checkTurn()
+                            Hearing.reset()
+                            checkTurn()
+                            val captions=Captions(app,{ partial ->
+                                update { if(mode==Mode.RECORD) preview=partial }
+                            },{ update { previewFailed=true } })
+                            val data=try {
+                                Hearing.listen(delayMs,captions,{ value -> update { level=value } }) {
+                                    update { mode=Mode.RECORD }
+                                }
+                            } finally { captions.finish() }
+                            try {
+                                checkTurn()
+                                update { mode=Mode.DECODE;level=0f }
+                                if(data.isEmpty()) "" else Hearing.transcribe(Model.SPEECH.path(app).path,data)
+                            } finally { data.fill(0f) }
+                        }
                         checkTurn()
                         val start=SystemClock.elapsedRealtime()
-                        update { mode=Mode.THINK }
-                        val question=try {
-                            if(data.isEmpty()) "" else Hearing.transcribe(Model.SPEECH.path(app).path,data)
-                        } finally { data.fill(0f) }
-                        checkTurn()
                         val canned=Answers.intercept(question)
+                        if(typed==null && canned==Answers.retry) {
+                            update { preview="";notice=Answers.retry;mode=Mode.RETRY }
+                            if(read) say(Answers.retry)
+                            return@execute
+                        }
+                        update {
+                            this.question=question
+                            answer="";preview="";replay=false;mode=Mode.THINK
+                        }
                         val answer=canned ?: run {
                             val timer=Runnable {
-                                if(valid() && mode==Mode.THINK) executorBeep()
+                                if(read && valid() && mode==Mode.THINK) executorBeep()
                             }
                             ui.postDelayed(timer,3500)
                             try {
@@ -178,11 +224,13 @@ class Session(private val app:Application):AndroidViewModel(app) {
                             history.addLast(question to answer)
                             while(history.size>2) history.removeFirst()
                         }
-                        val keep=answer!=Answers.retry && question.length<=650
-                        if(keep) { clearPcm();last=answer }
+                        clearPcm();last=answer
                         val elapsed=SystemClock.elapsedRealtime()-start
-                        update { latency=elapsed;if(keep) replay=true }
-                        say(answer,keep)
+                        update {
+                            latency=elapsed;this.answer=answer;replay=true
+                            if(read) mode=Mode.PLAY
+                        }
+                        if(read) say(answer,true)
                     }
                 }
             } catch(_:CancellationException) {
@@ -190,15 +238,19 @@ class Session(private val app:Application):AndroidViewModel(app) {
             } catch(t:Throwable) {
                 if(t !is Exception && t !is LinkageError && t !is OutOfMemoryError) throw t
                 failed=true
-                if(valid() && !test) runCatching { say("İşlemi tamamlayamadım. Lütfen tekrar deneyin.") }
+                if(valid() && read && !test && !again) runCatching { say("İşlemi tamamlayamadım. Lütfen tekrar deneyin.") }
             } finally {
                 val usedNeural=test && runCatching { Voice.highQuality(app) }.getOrDefault(false)
                 update {
                     working=false
                     audio.abandonAudioFocusRequest(focus)
-                    mode=if(failed) Mode.RETRY else Mode.READY
+                    preview="";level=0f
+                    mode=if(failed || notice==Answers.retry) Mode.RETRY else Mode.READY
                     notice=when {
-                        failed -> "Ses veya model açılamadı. Ayarları kontrol edin."
+                        failed && answer.isNotBlank() && !test -> "Ses çalınamadı. Yanıtı ekrandan okuyabilirsiniz."
+                        failed -> "İşlem tamamlanamadı. Sorunuzu yazıp tekrar deneyin."
+                        notice==Answers.retry -> Answers.retry
+                        !read && autoRead -> "Ses kapalı veya meşgul. Yanıtı ekrandan okuyabilirsiniz."
                         test && !usedNeural -> "Doğal ses açılamadı. Yedek ses kullanıldı."
                         test -> "Doğal ses denemesi bitti."
                         else -> ""
