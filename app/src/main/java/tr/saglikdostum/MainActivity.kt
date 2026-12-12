@@ -7,6 +7,6 @@ import android.os.Bundle
 class MainActivity : ComponentActivity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        setContent { Text("Sağlık Dostum") }
+        setContent { TalkScreen(Mode.READY, false, {}, {}, {}) }
     }
 }
