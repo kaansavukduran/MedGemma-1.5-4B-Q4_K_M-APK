@@ -46,7 +46,12 @@ jobs:
           timeout 90 adb wait-for-device
           timeout 150 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
           adb shell getprop ro.product.cpu.abilist
+          adb shell settings put system screen_off_timeout 1800000
+          adb shell input keyevent 224
+          adb shell wm dismiss-keyguard
           adb shell input keyevent 82
+          adb shell wm size 720x1600
+          adb shell wm density 300
           adb shell svc wifi disable
           adb shell svc data disable
       - name: Install and update in place, verify launch and sound
@@ -57,10 +62,21 @@ jobs:
           for v in 0.8.0-beta.1 0.9.0-beta.2; do
             adb install -r "$v.apk"
             adb shell dumpsys package "$pkg" |grep -F "versionName=$v"
-            adb shell am start -W -n "$pkg/.MainActivity"
-            sleep 5
-            adb shell uiautomator dump /sdcard/screen.xml
-            adb exec-out cat /sdcard/screen.xml > screen.xml
+            for attempt in 1 2 3 4; do
+              adb shell input keyevent 224
+              adb shell wm dismiss-keyguard
+              adb shell am start -W -n "$pkg/.MainActivity"
+              sleep 5
+              adb shell dumpsys window | grep mCurrentFocus || true
+              adb shell uiautomator dump /sdcard/screen.xml
+              adb exec-out cat /sdcard/screen.xml > screen.xml
+              python3 -c 'import xml.etree.ElementTree as E; print([n.get("text") for n in E.parse("screen.xml").iter("node") if n.get("text")])'
+              if grep -q 'Model dosyasını seç' screen.xml; then break; fi
+              if adb shell dumpsys window | grep 'mCurrentFocus=.*nexuslauncher'; then
+                adb shell am force-stop com.google.android.apps.nexuslauncher
+              fi
+              sleep 4
+            done
             grep -q 'Model dosyasını seç' screen.xml
             grep -q 'Erkek sesini dene' screen.xml
             adb shell pidof "$pkg"
