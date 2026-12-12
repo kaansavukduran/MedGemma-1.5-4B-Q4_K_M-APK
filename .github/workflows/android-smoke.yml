@@ -15,18 +15,36 @@ jobs:
           done
           echo '48a05004eec8ddfbeecc7367f05febb7e8033807f065489259e1fbe9e242550f  0.8.0-beta.1.apk' | sha256sum -c -
           echo '88e806e8985b311fce549e812cf11a0156bd815f26bb8af6e1f853503630e309  0.9.0-beta.2.apk' | sha256sum -c -
-      - name: Start accelerated Android 11 with ARM translation
+      - name: Prepare Android SDK and Google APIs image
         run: |
           set -euo pipefail
           sudo chown "$USER" /dev/kvm
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          sdkmanager --install 'system-images;android-30;google_apis;x86_64' emulator platform-tools >/dev/null
-          echo no | avdmanager create avd --force --name health --package 'system-images;android-30;google_apis;x86_64' --device pixel_4
-          nohup "$ANDROID_HOME/emulator/emulator" -avd health -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -no-metrics -memory 3072 > "$RUNNER_TEMP/emu.log" 2>&1 &
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          timeout 160 sdkmanager --install 'system-images;android-30;google_apis;x86_64' emulator >/dev/null
+      - name: Configure Android 11 AVD
+        run: |
+          set -euo pipefail
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avds"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force --name health --package 'system-images;android-30;google_apis;x86_64' --device pixel_4 --path "$ANDROID_AVD_HOME/health.avd"
+          test -s "$ANDROID_AVD_HOME/health.avd/config.ini"
+          printf 'avd.ini.encoding=UTF-8\npath=%s/health.avd\ntarget=android-30\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/health.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep health
+      - name: Start Android 11 with ARM translation
+        run: |
+          set -euo pipefail
+          adb start-server
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+          nohup "$ANDROID_HOME/emulator/emulator" -avd health -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader -no-metrics -feature -Vulkan -memory 3072 > "$RUNNER_TEMP/emu.log" 2>&1 &
           trap 'tail -35 "$RUNNER_TEMP/emu.log"' ERR
-          timeout 300 adb wait-for-device
-          timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
+          pid=$!
+          sleep 5
+          kill -0 "$pid"
+          timeout 90 adb wait-for-device
+          timeout 150 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
           adb shell getprop ro.product.cpu.abilist
           adb shell input keyevent 82
           adb shell svc wifi disable
