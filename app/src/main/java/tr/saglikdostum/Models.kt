@@ -5,7 +5,22 @@ import android.content.res.AssetManager
 import java.io.*
 import java.security.MessageDigest
 
+enum class ChatModel(val label:String, private val weights:Model) {
+    FAST("Qwen3.5 0,8B · Hızlı",Model.FAST),
+    STANDARD("Qwen3.5 2B · Daha büyük",Model.QWEN),
+    HUIHUI("Huihui 0,8B · Deneysel",Model.HUIHUI);
+
+    // Photos and rendered PDF pages require the 2B vision projector.
+    fun resolve(visual:Boolean)=if(visual) Model.QWEN else weights
+
+    companion object {
+        fun restore(saved:String?,legacyFast:Boolean)=entries.firstOrNull { it.name==saved }
+            ?: if(legacyFast) FAST else STANDARD
+    }
+}
+
 enum class Model(val file:String,val bytes:Long,val sha:String) {
+    HUIHUI("huihui.gguf",527503840L,"411e0f945a5d57c63f33bcb5bfa4d5c2711d1ce28cb7635201ac0c311a7dfdf0"),
     FAST("fast.gguf",532517120L,"bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517"),
     QWEN("qwen35.gguf",1280835840L,"aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223"),
     VISION("mmproj.gguf",668227264L,"7035e9cb8d7c6a9681d07eef9a364783e86ea4cd73faab2eabb4f43a101830c7"),

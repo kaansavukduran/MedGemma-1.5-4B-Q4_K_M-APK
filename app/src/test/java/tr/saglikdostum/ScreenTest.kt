@@ -293,14 +293,20 @@ class ScreenTest {
         Thread.sleep(250)
         Assert.assertEquals(0,fake.played)
     }
-    @Test fun fastSettingPersistsSeparately() {
+    @Test fun modelChoicePersistsSeparately() {
         val s=prepared()
         rule.onNodeWithContentDescription("Ayarlar").performClick()
-        rule.onNodeWithContentDescription("Hızlı yanıt").performScrollTo().assertIsOn().performClick().assertIsOff()
+        rule.onNodeWithText(ChatModel.FAST.label).performScrollTo().assertIsSelected()
+        for(choice in listOf(ChatModel.STANDARD,ChatModel.FAST,ChatModel.HUIHUI)) {
+            rule.onNodeWithText(choice.label).performScrollTo().performClick().assertIsSelected()
+            rule.runOnIdle { Assert.assertEquals(choice,Session(s.getApplication()).chatModel) }
+        }
+        rule.onNodeWithText(ChatModel.FAST.label).assertIsNotSelected()
+        shot("models")
         rule.onNodeWithText("Konuşma ekranını aç").performScrollTo().performClick()
         rule.runOnIdle {
             val restored=Session(s.getApplication())
-            Assert.assertFalse(restored.fast)
+            Assert.assertEquals(ChatModel.HUIHUI,restored.chatModel)
             Assert.assertTrue(restored.autoRead)
         }
     }

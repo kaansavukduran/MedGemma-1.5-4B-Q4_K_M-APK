@@ -152,12 +152,24 @@ private fun Setup(s:Session,mic:Boolean,request:()->Unit,permissions:()->Unit) {
             Action("Telefon ayarlarını aç",onClick=permissions)
         }
         if(s.mode==Mode.QUIET) Action("Sesi aç",onClick=s::louder)
-        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { Copy("Hızlı yanıt",true) }
-            Switch(s.fast,{s.fast=it},enabled=unlocked,modifier=Modifier.semantics { contentDescription="Hızlı yanıt" })
+        Copy("Yapay zekâ modeli",true)
+        Column(Modifier.fillMaxWidth().selectableGroup()) {
+            for(choice in ChatModel.entries) {
+                val selected=s.chatModel==choice
+                Row(Modifier.fillMaxWidth().selectable(selected,enabled=unlocked,role=Role.RadioButton,
+                    onClick={ s.chooseModel(choice) }).heightIn(min=48.dp),verticalAlignment=Alignment.CenterVertically) {
+                    RadioButton(selected,null)
+                    Spacer(Modifier.width(12.dp))
+                    Copy(choice.label,color=if(selected) Accent else White)
+                }
+            }
         }
-        Copy(if(s.fast) "Qwen 0,8B daha hızlıdır, daha fazla hata yapabilir. Fotoğraf ve PDF için 2B kullanılır."
-            else "Tüm sorular için Qwen 2B kullanılır. Yanıt biraz daha uzun sürebilir.")
+        Copy(when(s.chatModel) {
+            ChatModel.FAST -> "Hızlı yanıt verir. Daha sık hata yapabilir."
+            ChatModel.STANDARD -> "Yanıt hazırlamak daha uzun sürebilir."
+            ChatModel.HUIHUI -> "Huihui daha az soruyu reddedebilir. Sağlık uyarıları geçerlidir."
+        })
+        Copy("Fotoğraf ve PDF için her zaman Qwen3.5 2B kullanılır.")
         Copy("Türkçe yapay ses",true)
         Column(Modifier.fillMaxWidth().selectableGroup()) {
             for(voice in Speaker.entries) {

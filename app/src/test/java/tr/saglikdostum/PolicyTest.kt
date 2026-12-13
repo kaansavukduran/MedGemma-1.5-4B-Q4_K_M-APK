@@ -5,6 +5,19 @@ import org.junit.Test
 import java.io.File
 
 class PolicyTest {
+    @Test fun oldSpeedPreferenceMapsToTheSameModel() {
+        assertEquals(ChatModel.FAST,ChatModel.restore(null,true))
+        assertEquals(ChatModel.STANDARD,ChatModel.restore(null,false))
+        assertEquals(ChatModel.STANDARD,ChatModel.restore("unknown",false))
+        assertEquals(ChatModel.HUIHUI,ChatModel.restore("HUIHUI",true))
+    }
+    @Test fun visualTurnsDoNotChangeTheChosenTextModel() {
+        for((choice,weights) in mapOf(ChatModel.FAST to Model.FAST,ChatModel.STANDARD to Model.QWEN,ChatModel.HUIHUI to Model.HUIHUI)) {
+            assertEquals(weights,choice.resolve(false))
+            assertEquals(Model.QWEN,choice.resolve(true))
+            assertEquals(weights,choice.resolve(false))
+        }
+    }
     @Test fun urgentPrecedesMedicine() {
         for(s in listOf("Nefes alamıyorum!", "İlaç içtim, göğsüm ağrıyor", "Babamın bilinci kapalı.", "Acil yardım lazım"))
             assertEquals(s,Answers.urgent,Answers.intercept(s))

@@ -171,13 +171,20 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
     var speed by mutableIntStateOf(prefs.getInt("speed",90))
     var pause by mutableIntStateOf(prefs.getInt("pause",2500))
     var limit by mutableIntStateOf(prefs.getInt("limit",3))
-    var fast by mutableStateOf(prefs.getBoolean("fast",true))
+    var chatModel by mutableStateOf(ChatModel.restore(prefs.getString("chatModel",null),prefs.getBoolean("fast",true)))
+        private set
+
+    fun chooseModel(choice:ChatModel) {
+        if(active || progress>=0 || chatModel==choice) return
+        chatModel=choice
+        prefs.edit().putString("chatModel",choice.name).apply()
+    }
     var low by mutableStateOf(prefs.getBoolean("low",false))
     var latency by mutableLongStateOf(0)
     val active get()=working || reading
     fun save() {
         prefs.edit().putInt("speed",speed).putInt("pause",pause).putInt("limit",limit)
-            .putString("speaker",speaker.name).putBoolean("keep",keep).putBoolean("fast",fast).putBoolean("low",low).putBoolean("done",hasModel).apply()
+            .putString("speaker",speaker.name).putBoolean("keep",keep).putBoolean("low",low).putBoolean("done",hasModel).apply()
         executor.execute { clearPcm() }
         setup=false; notice="";mode=Mode.READY
     }
@@ -256,7 +263,7 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
         }
         val read=autoRead || test || again
         val file=if(test || again) null else attachment
-        val model=if(fast && file?.picture==null) Model.FAST else Model.QWEN
+        val model=chatModel.resolve(file?.picture!=null)
         working=true
         started=SystemClock.elapsedRealtime()
         preview="";previewFailed=false;level=0f
