@@ -2,7 +2,7 @@
 
 ## [⬇ Sağlık Dostum APK’yı indir · 1,91 GB](https://saglik-dostum-apk.pages.dev/)
 
-**Android · 0.13.0 Beta 6**
+**Android · 0.13.1 Beta 6**
 
 Sayfada **APK’yı indir** düğmesine dokunun. Tek dosyada Qwen3.5 2B, Türkçe konuşma tanıma ve Türkçe yapay sesler bulunur. GitHub hesabı gerekmez.
 
@@ -13,7 +13,7 @@ Xiaomi 11T için çevrimdışı Türkçe sesli ve yazılı yardımcı. Önceki s
 - **Konuş** düğmesine dokunun. Konuşurken ses seviyesi ve geçici metin görünür. Kısa bir sessizlikten sonra uygulama sorunun tamamını tekrar çözümler. Taslak değişebilir.
 - **Sorunuzu yazın** alanına dokunup yazın ve **Gönder** düğmesine basın. Mikrofon izni gerekmez.
 - **Sorunuz** bölümünde yanlış duyulan metni **Düzelt** ile değiştirip tekrar gönderebilirsiniz.
-- Sol alttaki **Düşünme** anahtarı başlangıçta kapalıdır. Açıkken model yanıt öncesinde ek işlem yapabilir. Bu sırada **Düşünüyorum…** görünür. Bu seçenek süreyi uzatabilir ve doğruluk garantisi vermez. **Sesli oku** ayrı bir ayardır. Her iki seçim de uygulamayı yeniden açtığınızda korunur. Model düşünmeyi 1.024 token sınırı içinde bitiremezse kısmi sonuç atılır ve aynı soru bir kez hızlı modda yeniden işlenir. Bu işlem anahtarı değiştirmez.
+- Sol alttaki **Düşünme** anahtarı başlangıçta kapalıdır. Açıkken model yanıt öncesinde ek işlem yapabilir. Bu sırada **Düşünüyorum…** görünür. Bu seçenek süreyi uzatabilir ve doğruluk garantisi vermez. **Sesli oku** ayrı bir ayardır. Her iki seçim de uygulamayı yeniden açtığınızda korunur. Ek işlem 128 token ile sınırlıdır. Sınıra ulaşılırsa model aynı bağlamı kullanarak Türkçe yanıtını ayrı bir adımda oluşturur.
 - Qwen yazarken tamamlanan kelimeler **Taslak** olarak görünür. Taslak değişebilir. Yanıtın tamamı kontrol edildikten sonra sesli okuma başlar. Hazır güvenlik uyarıları doğrudan gösterilir. **Durdur** sesi keser, metin kalır. **Tekrar dinle** son yanıtı okur. **Sesli oku** anahtarı otomatik seslendirme tercihinizi kaydeder.
 - **Geçmiş** bölümünden bir sohbeti açın. Son soru ve yanıtı görürsünüz. Eski mesajları okumak için **Önceki mesajları göster** düğmesine dokunun. Aynı sohbetten devam edebilir veya **Geçmiş → Yeni sohbet** ile baştan başlayabilirsiniz.
 - **Ayarlar → Türkçe yapay ses** bölümünde bir ses seçin, **Sesi dene** ve ardından **Konuşma ekranını aç** düğmesine dokunun. Varsayılan ses Ege’dir. Serdar, Ayşe ve önceki DFKI sesi de pakete dahildir.
@@ -31,7 +31,7 @@ Android arayüz testindeki örnek metinlerle ana ekran, düşünme anahtarı ve 
 ## İlk kurulum
 
 1. İndirmeden önce yaklaşık 8 GB boş alan ayırın. Android’in geçici kurulum alanı ihtiyacı cihaza göre değişebilir.
-2. **Saglik-Dostum-0.13.0-beta.6-arm64-v8a.apk** dosyasını indirin ve Android’de açıp **Yükle** veya **Güncelle** seçeneğine dokunun. Android kurulum izni isterse yalnızca kullandığınız dosya yöneticisine geçici izin verin. Güvenlik taramasını kapatmayın. Kurulum bitince geçici izni geri alın.
+2. **Saglik-Dostum-0.13.1-beta.6-arm64-v8a.apk** dosyasını indirin ve Android’de açıp **Yükle** veya **Güncelle** seçeneğine dokunun. Android kurulum izni isterse yalnızca kullandığınız dosya yöneticisine geçici izin verin. Güvenlik taramasını kapatmayın. Kurulum bitince geçici izni geri alın.
 3. **Sağlık Dostum** uygulamasını açın. [Kullanım koşullarını](https://developers.google.com/health-ai-developer-foundations/terms) okuyun. Kabul ediyorsanız **Kabul et ve başla** seçeneğine dokunun. Hazırlık otomatik tamamlanır. İlk kez **Konuş** düğmesine dokunduğunuzda mikrofon için **Uygulamayı kullanırken** seçeneğini seçin.
 4. **Konuş** düğmesine bir defa dokunun, kısa sesten sonra “Uyku neden önemlidir?” diye sorun ve bekleyin. Yanıt otomatik okunur. **Durdur** ve **Tekrar dinle** ses kontrolleridir. Ayarlar için sağ üstteki ayar simgesine dokunun.
 

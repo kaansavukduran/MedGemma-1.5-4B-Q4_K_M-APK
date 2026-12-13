@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <atomic>
 #include <cstdint>
-#include <cstdio>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -70,8 +69,8 @@ std::string infer(JNIEnv *env, jobject sink, const std::string &prompt, int maxT
         llama_tokenize(vocab,"<think>",7,&openTag,1,false,true)!=1) return {};
     // Separate budgets so a long reasoning phase cannot consume the answer.
     const int budget = std::min(maxTokens, 384);
-    const int extra = thinking ? 1024 : 0;
-    const int total = used + budget + extra + 4;
+    const int extra = thinking ? 128 : 0;
+    const int total = used + budget + extra + 96;
     if (total > kContextLimit || interrupted(nullptr)) return {};
 
     auto params = llama_context_default_params();
@@ -101,19 +100,15 @@ std::string infer(JNIEnv *env, jobject sink, const std::string &prompt, int maxT
             if (llama_vocab_is_eog(vocab,next) || llama_vocab_is_control(vocab,next)) break;
             if (llama_decode(ctx.get(),llama_batch_get_one(&next,1)) != 0) return {};
         }
-        if (!finished) {
-            // Never force a closing tag in mid-thought. Discard the entire context
-            // and retry once in the fast mode, without changing the user's preference.
-            if (interrupted(nullptr)) return {};
-#ifndef __ANDROID__
-            fprintf(stderr,"Thinking limit: restarting in fast mode.\n");
-#endif
-            sampler.reset();
-            ctx.reset();
-            return infer(env, sink, prompt, maxTokens, threads, false);
-        }
-        llama_token suffix[4];
-        const int count = llama_tokenize(vocab,"</think>\n\n",10,suffix,4,false,true);
+        // When the device budget is reached, end the entire assistant turn.
+        // A fresh, non-thinking answer turn can use the same context, but no
+        // intermediate tokens enter the response or the Java callback.
+        const std::string suffixText = finished ? "</think>\n\n" :
+            "\n</think>\n<|im_end|>\n<|im_start|>user\n"
+            "İlk soruma sadece kısa Türkçe cevabı yaz. Açıklama adımlarını ve talimatları tekrarlama."
+            "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n";
+        llama_token suffix[96];
+        const int count = llama_tokenize(vocab,suffixText.data(),static_cast<int>(suffixText.size()),suffix,96,false,true);
         if (count < 1 || interrupted(nullptr) ||
             llama_decode(ctx.get(),llama_batch_get_one(suffix,count)) != 0) return {};
     }

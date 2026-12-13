@@ -11,8 +11,8 @@ android {
         applicationId 'tr.saglikdostum'
         minSdk 28
         targetSdk 35
-        versionCode 130
-        versionName '0.13.0-beta.6'
+        versionCode 131
+        versionName '0.13.1-beta.6'
         ndk { abiFilters (project.hasProperty('emulatorUI') ? 'x86_64' : 'arm64-v8a') }
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
