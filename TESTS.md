@@ -1,5 +1,14 @@
 # Sağlık Dostum doğrulaması
 
+## 0.13.1-beta.6
+
+- Sürüm kodu 131. ARM64 APK 1.909.213.638 bayt. SHA-256 özeti `5df3daf3c7031eb838f62357ebd8e12b44101fbcbb5dd1a806157ce68f8deaff`. APK v2 imzası Beta 5 ile aynı sertifikada. ZIP, hizalama, Qwen3.5-2B Q4_K_M, Whisper, Vosk, Seslen ve DFKI özetleri kontrol edildi. APK internet izni istemiyor.
+- 13 JVM ve 9 Robolectric testi geçti. Düşünme ilk açılışta kapalı. Dokunarak açma ve kapatma, sesli okuma tercihinin bağımsızlığı, taslağın korunması, yeni oturumda seçimin okunması ve iptal sınandı. 360 × 800 dp ekran görüntüleri örnek verilerle alındı.
+- Linux üzerinde gerçek GGUF ve JNI ile Türkçe sorular denendi. Deneme sürümünde düşünme sınırında erken kesilen bir üretimde İngilizce yönergeler görüldü. Bu paket yayımlanmadı. Sürüm 131’de ek işlem 128 token ile sınırlı. Düşünme bitmediyse asistan turu kapatılıp aynı model bağlamında ayrı bir yanıt turu açılır. Ara tokenlar ekrana, ses motoruna veya geçmişe gönderilmez. Düşünme açıkken uyku, başkent, toplama ve selamlama testlerinde Türkçe yanıt alındı. Selamlama yanıtı doğal değildi. Hız ve tıbbi doğruluk garantisi yoktur.
+- İndirme sunucusu belirli sürümlere sabitlenmiş dosyaları APK imza düzenine göre akışta birleştirir. Android tarafında ek indirme yapılmaz. İki dağıtım adresinde de ilk baytlar, ana adreste son sekiz bayt ve APK başlıkları denetlendi.
+- Mobil Chrome görünümünde Chromium ile ana sayfadan APK’nın tamamı indirildi. Dosya adı, boyutu ve SHA-256 özeti yerel imzalı paketle eşleşti. Sayfadaki üç ses örneği oynatıldı.
+- [Android 11 güncelleme testi](https://github.com/kaansavukduran/MedGemma-1.5-4B-Q4_K_M-APK/actions/runs/49092860834) ve [GitHub Release dosyası](https://github.com/kaansavukduran/MedGemma-1.5-4B-Q4_K_M-APK/actions/runs/49092867103) için güncel durum bağlantılardadır. Fiziksel Xiaomi 11T testi yapılmadı.
+
 ## 0.12.0-beta.5
 
 İmzalı ARM64 APK 3.118.267.466 bayt, sürüm kodu 120. SHA-256 özeti `a00633c645de2bd58259239bc79f74af3ee6561695f99f9d97874b7b471db704`. Beta 4 ile aynı RSA sertifikası kullanıldı. APK v2 imzası, 16 KB hizalama, paket izinleri, yerel kütüphaneler, ZIP bütünlüğü ve model özetleri denetlendi. İnternet izni yok. [GitHub üzerinde yeniden oluşturma ve doğrulama](https://github.com/kaansavukduran/MedGemma-1.5-4B-Q4_K_M-APK/actions/runs/49051399074).

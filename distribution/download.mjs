@@ -120,6 +120,31 @@ apk.addEventListener('click',()=>{
   }});
 }
 
+
+// Stream exact slices of pinned public files from scripts/restore.py. Inline only
+// tiny ZIP entry headers to keep redirects and subrequests below Worker limits.
+const sources = {"whisper": ["https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin", 147951465], "qwen35": ["https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf", 1280835840], "dfki": ["https://huggingface.co/rhasspy/piper-voices/resolve/787e2bde51f316fdd6727dbe37b765f37c766413/tr/tr_TR/dfki/medium/tr_TR-dfki-medium.onnx", 63221984], "metin": ["https://huggingface.co/seslen-tr/seslen-tts/resolve/1fcd8654817378f99ebcb79ca79e6187ea06404f/metin.onnx", 78259392], "ses": ["https://huggingface.co/seslen-tr/seslen-tts/resolve/1fcd8654817378f99ebcb79ca79e6187ea06404f/ses.onnx", 247289667], "base": ["https://raw.githubusercontent.com/kaansavukduran/MedGemma-1.5-4B-Q4_K_M-APK/0e7afa92635e0f490f0d73a8de241454c6e09ec34a85242ef8c2ce7ec730acb4/signed/base", 91655290]};
+const segments = [["base", 53526192, 0], ["whisper", 147951465, 0], ["base", 38105679, 53526192], ["qwen35", 134217728, 0], ["base", 64, "UEsDBBQAAAAAAAAAIQCyB4W/AAAACAAAAAgcAAYAYXNzZXRzL29mZmxpbmUvcXdlbjM1LmdndWYuMTXZAgAEAA=="], ["qwen35", 134217728, 134217728], ["base", 64, "UEsDBBQAAAAAAAAAIQCo75luAAAACAAAAAgcAAYAYXNzZXRzL29mZmxpbmUvcXdlbjM1LmdndWYuMjXZAgAEAA=="], ["qwen35", 134217728, 268435456], ["base", 64, "UEsDBBQAAAAAAAAAIQDA/ogMAAAACAAAAAgcAAYAYXNzZXRzL29mZmxpbmUvcXdlbjM1LmdndWYuMzXZAgAEAA=="], ["qwen35", 134217728, 402653184], ["base", 64, "UEsDBBQAAAAAAAAAIQBLXlOtAAAACAAAAAgcAAYAYXNzZXRzL29mZmxpbmUvcXdlbjM1LmdndWYuNDXZAgAEAA=="], ["qwen35", 134217728, 536870912], ["base", 64, "UEsDBBQAAAAAAAAAIQBxMPMWAAAACAAAAAgcAAYAYXNzZXRzL29mZmxpbmUvcXdlbjM1LmdndWYuNTXZAgAEAA=="], ["qwen35", 134217728, 671088640], ["base", 64, "UEsDBBQAAAAAAAAAIQCtOn/cAAAACAAAAAgcAAYAYXNzZXRzL29mZmxpbmUvcXdlbjM1LmdndWYuNjXZAgAEAA=="], ["qwen35", 134217728, 805306368], ["base", 64, "UEsDBBQAAAAAAAAAIQCCwAy5AAAACAAAAAgcAAYAYXNzZXRzL29mZmxpbmUvcXdlbjM1LmdndWYuNzXZAgAEAA=="], ["qwen35", 134217728, 939524096], ["base", 64, "UEsDBBQAAAAAAAAAIQBZnWOkAAAACAAAAAgcAAYAYXNzZXRzL29mZmxpbmUvcXdlbjM1LmdndWYuODXZAgAEAA=="], ["qwen35", 134217728, 1073741824], ["base", 64, "UEsDBBQAAAAAAAAAIQDq3KWWAAFYBAABWAQcAAYAYXNzZXRzL29mZmxpbmUvcXdlbjM1LmdndWYuOTXZAgAEAA=="], ["qwen35", 72876288, 1207959552], ["base", 64, "UEsDBBQAAAAAAAAAIQDsO3mZ4LDEA+CwxAMaAAgAYXNzZXRzL29mZmxpbmUvZGZraS5vbm54LjA12QQABAAAAA=="], ["dfki", 63221984, 0], ["base", 64, "UEsDBBQAAAAAAAAAIQDpKROawCSqBMAkqgQbAAcAYXNzZXRzL29mZmxpbmUvbWV0aW4ub25ueC4wNdkDAAQAAA=="], ["metin", 78259392, 0], ["base", 64, "UEsDBBQAAAAAAAAAIQBN09StAAAACAAAAAgZAAkAYXNzZXRzL29mZmxpbmUvc2VzLm9ubnguMDXZBQAEAAAAAA=="], ["ses", 134217728, 0], ["base", 64, "UEsDBBQAAAAAAAAAIQBs/vCGQ1e9BkNXvQYZAAkAYXNzZXRzL29mZmxpbmUvc2VzLm9ubnguMTXZBQAEAAAAAA=="], ["ses", 113071939, 134217728], ["base", 22587, 91632703]];
+async function transfer(first,last,writable) {
+  let cursor=0;
+  for(const [key,length,offset] of segments) {
+    const start=Math.max(0,first-cursor), finish=Math.min(length-1,last-cursor);
+    cursor+=length;
+    if(start>finish)continue;
+    if(typeof offset==="string") {
+      const bytes=Uint8Array.from(atob(offset),c=>c.charCodeAt(0));
+      const writer=writable.getWriter();
+      try { await writer.write(bytes.slice(start,finish+1)); }
+      finally { writer.releaseLock(); }
+    } else {
+      const [url,total]=sources[key];
+      const stream=await source({origin:url,size:total,part:total},0,offset+start,offset+finish);
+      await stream.pipeTo(writable,{preventClose:true});
+    }
+  }
+  await writable.close();
+}
+
 export default {
   async fetch(request, env, ctx) {
     const path = new URL(request.url).pathname;
@@ -144,6 +169,11 @@ export default {
     if (range) headers["Content-Range"] = "bytes " + first + "-" + last + "/" + size;
     const init = { headers, status: range ? 206 : 200 };
     if (request.method === "HEAD") return new Response(null, init);
+    if (target===current) {
+      const {readable,writable}=new FixedLengthStream(length);
+      ctx.waitUntil(transfer(first,last,writable).catch(()=>writable.abort().catch(()=>{})));
+      return new Response(readable,init);
+    }
     const i = Math.floor(first / part);
     const j = Math.floor(last / part);
     try {
