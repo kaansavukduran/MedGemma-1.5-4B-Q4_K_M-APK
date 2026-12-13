@@ -1,5 +1,13 @@
 # Sağlık Dostum doğrulaması
 
+## 0.16.1-beta.9
+
+- Android 9+ ARM64, sürüm kodu 161. Tek APK 3.637.869.122 bayt. SHA-256 `e353757e7811548f0ba298db7a3f11cd4ffcc6b0e234dc1478c4ffca59184219`. Beta 8 ile aynı sertifika, APK v2 imzası, 16 KB hizalama, ZIP ve tüm model özetleri doğrulandı. Uygulamada internet izni yok.
+- 18 JVM ve 16 Robolectric testi geçti. Eski hızlı yanıt ayarının taşınması, model seçiminin saklanması, görsel sorulardan sonra seçilen modele dönüş ve [ayar ekranı](docs/screens/models.png) kontrol edildi.
+- Linux üzerinde uygulamanın Kotlin kodu ve masaüstü JNI ile Huihui, ardından kırmızı bir görsel için Qwen3.5 2B ve tekrar Huihui kullanıldı. İlk denemede Düşünme açıkken Huihui yerel kısa yanıt talimatını tekrarladı. Bu metnin ekrana veya sese gelmesini önleyen ve aynı modelle bir kez yeniden deneyen düzeltme eklendi. Son denemede başkent sorusuna Düşünme kapalı ve açıkken Ankara yanıtı alındı. Ayrı bir denemede üç modelin de yanıtı Ege ile ses verisine çevrildi.
+- [Android 11 emülatör testi](https://github.com/kaansavukduran/MedGemma-1.5-4B-Q4_K_M-APK/actions/runs/49107485260) geçti. Ağ kapalıyken 0.15.1 sürümünden kaldırmadan güncelleme, ek menüsü, Huihui seçiminin yeniden açılışta korunması, önceki sohbet, Düşünme ve Sesli oku kontrol edildi. Otomatik oynatma için yerleşik ilaç uyarısı kullanıldı. Fiziksel Xiaomi 11T üzerinde hız, mikrofon veya hoparlör denenmedi. Bu testler tıbbi doğruluğu ölçmez.
+- Mobil Chromium görünümünde herkese açık indirme düğmesiyle tek APK indirildi. Dosya adı, bayt sayısı ve SHA-256 özeti imzalı paketle eşleşti. Üç ses örneği oynatıldı.
+
 ## 0.15.1-beta.8
 
 - Sürüm kodu 151. Boyut 3.110.365.602 bayt. SHA-256 `59c0b07c72916eca8545d5d310bf3d9f54fcaf83e33cc97158592e144ae2b516`. APK v2 imzası, hizalama, arşiv, model özetleri ve izinler doğrulandı. Aynı imzalama sertifikası kullanıldı.
