@@ -163,7 +163,7 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
         begin(typed=input)
     }
     var replay by mutableStateOf(false)
-    var accepted by mutableStateOf(prefs.getBoolean("hai20241115",false))
+    var accepted by mutableStateOf(prefs.getBoolean("gemma20260401",false))
     var hasModel by mutableStateOf(Model.required.all { it.installed(app) })
     var setup by mutableStateOf(false)
     var notice by mutableStateOf("")
@@ -172,13 +172,13 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
     var pause by mutableIntStateOf(prefs.getInt("pause",2500))
     var limit by mutableIntStateOf(prefs.getInt("limit",3))
     val availableModels get()=ChatModel.entries.filter { it.available(app) }
-    var chatModel by mutableStateOf(ChatModel.restore(prefs.getString("modelWithMedGemma",null),availableModels))
+    var chatModel by mutableStateOf(ChatModel.restore(prefs.getString("modelWithGemma3",null),availableModels))
         private set
 
     fun chooseModel(choice:ChatModel) {
         if(active || progress>=0 || chatModel==choice || !choice.available(app)) return
         chatModel=choice
-        prefs.edit().putString("modelWithMedGemma",choice.name).apply()
+        prefs.edit().putString("modelWithGemma3",choice.name).apply()
     }
     var low by mutableStateOf(prefs.getBoolean("low",false))
     var latency by mutableLongStateOf(0)
@@ -214,7 +214,7 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
     }
     init { if(accepted && !hasModel) prepare() }
     fun accept() {
-        prefs.edit().putBoolean("hai20241115",true).putBoolean("setupAccepted",true).apply()
+        prefs.edit().putBoolean("gemma20260401",true).putBoolean("setupAccepted",true).apply()
         accepted=true
         prepare()
     }
@@ -234,6 +234,8 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
                     done+=model.bytes
                 }
                 check(Model.required.all { it.installed(app) })
+                // Reclaim only the obsolete, app-private Beta 10 assets after verification.
+                Model.removeReplacedFiles(app.filesDir)
                 ui.post { hasModel=true;progress=-1;notice="" }
             } catch(e:Exception) {
                 val msg=if(e is IllegalArgumentException) e.message else null

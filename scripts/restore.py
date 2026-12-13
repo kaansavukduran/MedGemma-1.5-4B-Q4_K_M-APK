@@ -10,6 +10,8 @@ assets = {
     "ses": ("seslen-tr/seslen-tts/resolve/1fcd8654817378f99ebcb79ca79e6187ea06404f/ses.onnx","35e02cb65cf5b3007d84c0d9e21f8f1d424430521a3f8328c2e8037a5c111eea"),
     "metin": ("seslen-tr/seslen-tts/resolve/1fcd8654817378f99ebcb79ca79e6187ea06404f/metin.onnx","f89d8a62c4274788105badcdbecf170a2a91a308f4cf3774beff550b85c2548c"),
     "whisper": ("ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin", "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe"),
+    "gemma3vision": ("unsloth/gemma-3-4b-it-GGUF/resolve/5a3566e716d80f709ed7b79817eaf7733d2a1fce/mmproj-F16.gguf", "731199e016ec5f227b8293fef839899472e0ee4c51adf5f9e5cb66f6558fa142"),
+    "gemma3": ("unsloth/gemma-3-4b-it-GGUF/resolve/5a3566e716d80f709ed7b79817eaf7733d2a1fce/gemma-3-4b-it-Q4_K_M.gguf", "04a43a22e8d2003deda5acc262f68ec1005fa76c735a9962a8c77042a74a7d19"),
     "medvision": ("unsloth/medgemma-1.5-4b-it-GGUF/resolve/3855f948626b7ae42bccd082757f15078c53e758/mmproj-F16.gguf", "f45f0f750587494e8f976d952cb396dfaa3158662120e2f9c224fc11f3882c83"),
     "medgemma": ("unsloth/medgemma-1.5-4b-it-GGUF/resolve/3855f948626b7ae42bccd082757f15078c53e758/medgemma-1.5-4b-it-Q4_K_M.gguf", "b31becdf4f39561800505514cce67681604fe449d04dd35c8c92fd7848c6d7bd"),
     "dfki": ("rhasspy/piper-voices/resolve/787e2bde51f316fdd6727dbe37b765f37c766413/tr/tr_TR/dfki/medium/tr_TR-dfki-medium.onnx", "2a1eeca0c95bbd0b941544c78f2e70403c12498f6f19a6b61c3f95aa2fed8e25"),

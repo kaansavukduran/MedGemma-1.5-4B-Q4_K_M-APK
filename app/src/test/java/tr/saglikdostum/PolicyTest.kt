@@ -23,17 +23,31 @@ class PolicyTest {
         Answers.withThinkingRetry(false) { calls.add(it); echo }
         assertEquals(listOf(false),calls)
     }
-    @Test fun defaultAndUnavailableModelsUseMedGemma() {
-        assertEquals(ChatModel.MED,ChatModel.restore(null,ChatModel.entries))
-        assertEquals(ChatModel.MED,ChatModel.restore("FAST",listOf(ChatModel.MED)))
-        assertEquals(ChatModel.MED,ChatModel.restore("unknown",ChatModel.entries))
+    @Test fun defaultAndUnavailableModelsUseGemma3() {
+        assertEquals(ChatModel.GEMMA,ChatModel.restore(null,ChatModel.entries))
+        assertEquals(ChatModel.GEMMA,ChatModel.restore("FAST",listOf(ChatModel.GEMMA)))
+        assertEquals(ChatModel.GEMMA,ChatModel.restore("unknown",ChatModel.entries))
         assertEquals(ChatModel.HUIHUI,ChatModel.restore("HUIHUI",ChatModel.entries))
-        assertEquals(Model.MED,ChatModel.MED.resolve(true))
-        assertEquals(Model.MED,ChatModel.MED.resolve(false))
-        assertEquals(Model.MEDVISION,ChatModel.MED.projector)
-        assertFalse(ChatModel.MED.supportsThinking)
-        assertTrue(Model.required.containsAll(listOf(Model.MED,Model.MEDVISION)))
+        assertEquals(Model.GEMMA,ChatModel.GEMMA.resolve(true))
+        assertEquals(Model.GEMMA,ChatModel.GEMMA.resolve(false))
+        assertEquals(Model.GEMMA_VISION,ChatModel.GEMMA.projector)
+        assertFalse(ChatModel.GEMMA.supportsThinking)
+        assertTrue(Model.required.containsAll(listOf(Model.GEMMA,Model.GEMMA_VISION)))
         assertFalse(Model.required.contains(Model.QWEN))
+    }
+    @Test fun beta10UpgradeReplacesOnlyAppManagedModelFiles() {
+        assertEquals(ChatModel.GEMMA,ChatModel.restore("MED",ChatModel.entries))
+        val dir=java.nio.file.Files.createTempDirectory("upgrade").toFile()
+        try {
+            for((name,size) in mapOf("medgemma.gguf" to 2489894976L,"medvision.gguf" to 851252224L)) {
+                java.io.RandomAccessFile(File(dir,name),"rw").use { it.setLength(size) }
+            }
+            val keep=listOf("gemma3.gguf","gemma3vision.gguf","fast.gguf","huihui.gguf","qwen35.gguf","mmproj.gguf","chat")
+            keep.forEach { File(dir,it).writeText(it) }
+            Model.removeReplacedFiles(dir)
+            assertEquals(keep.toSet(),dir.list()!!.toSet())
+            keep.forEach { assertEquals(it,File(dir,it).readText()) }
+        } finally { dir.deleteRecursively() }
     }
     @Test fun visualTurnsDoNotChangeTheChosenTextModel() {
         for((choice,weights) in mapOf(ChatModel.FAST to Model.FAST,ChatModel.STANDARD to Model.QWEN,ChatModel.HUIHUI to Model.HUIHUI)) {

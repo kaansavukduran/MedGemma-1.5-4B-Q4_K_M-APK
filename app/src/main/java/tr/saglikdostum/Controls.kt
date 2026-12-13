@@ -265,7 +265,7 @@ fun TalkScreen(s:Session, listen:()->Unit) {
                 horizontalArrangement=Arrangement.spacedBy(16.dp)) {
                 if(!s.chatModel.supportsThinking) {
                     TextButton(onClick={ dismiss();s.openSetup() },modifier=Modifier.weight(1f).heightIn(min=56.dp)) {
-                        Label("MedGemma 4B",16,Accent,true)
+                        Label("Gemma 3 4B",16,Accent,true)
                     }
                 } else QuickSwitch("Düşünme",if(s.thinking) "Açık" else "Kapalı",s.thinking,s::toggleThinking)
                 QuickSwitch("Sesli oku","Yapay ses · ${s.speaker.label}",s.autoRead,s::toggleRead)

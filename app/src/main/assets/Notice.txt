@@ -1,9 +1,9 @@
-HAI-DEF is provided under and subject to the Health AI Developer Foundations Terms of Use found at https://developers.google.com/health-ai-developer-foundations/terms
-Use is subject to Section 3.2 and the HAI-DEF Prohibited Use Policy included with this application.
-MedGemma 1.5 4B IT · Google
-https://huggingface.co/google/medgemma-1.5-4b-it
+Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms
+Use is subject to Section 3.2 and the Gemma Prohibited Use Policy included with this application.
+Gemma 3 4B IT · Google
+https://huggingface.co/google/gemma-3-4b-it
 Unsloth Q4_K_M GGUF conversion and F16 vision projector, distributed unchanged
-https://huggingface.co/unsloth/medgemma-1.5-4b-it-GGUF
+https://huggingface.co/unsloth/gemma-3-4b-it-GGUF
 
 Previously installed optional models
 

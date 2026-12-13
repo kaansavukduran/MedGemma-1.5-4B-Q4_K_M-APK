@@ -107,7 +107,7 @@ private fun Setup(s:Session,mic:Boolean,request:()->Unit,permissions:()->Unit) {
     if(legal) {
         BackHandler { legal=false }
         val terms=remember {
-            listOf("Notice.txt","licenses/hai-terms.txt","licenses/hai-policy.txt","licenses/qwen35.txt","licenses/dfki.txt","licenses/voice.txt","licenses/vosk.txt","licenses/seslen.txt")
+            listOf("Notice.txt","licenses/gemma-terms.txt","licenses/gemma-policy.txt","licenses/qwen35.txt","licenses/dfki.txt","licenses/voice.txt","licenses/vosk.txt","licenses/seslen.txt")
                 .joinToString("\n\n") { context.assets.open(it).bufferedReader().use { reader -> reader.readText() } }
         }
         Column(Modifier.fillMaxSize().padding(20.dp)) {
@@ -129,7 +129,7 @@ private fun Setup(s:Session,mic:Boolean,request:()->Unit,permissions:()->Unit) {
         if(!s.accepted) {
             Copy("İlk açılış",true)
             Copy("Yapay zekâ ve Türkçe sesler internetsiz çalışır. Sohbetler bu telefonda şifreli kaydedilir. Kaydı ayarlardan kapatabilirsiniz.")
-            Copy("MedGemma 1.5 4B yalnızca genel bilgi içindir. Google HAI-DEF koşulları ve 3.2 bölümündeki kullanım kısıtlamaları geçerlidir.")
+            Copy("Gemma 3 4B genel amaçlı bir yapay zekâdır. Google Gemma koşulları ve 3.2 bölümündeki kullanım kısıtlamaları geçerlidir.")
             Action("Kabul et ve başla",true,onClick=s::accept)
             Action("Kullanım koşulları") { legal=true }
             return@Column
@@ -165,12 +165,12 @@ private fun Setup(s:Session,mic:Boolean,request:()->Unit,permissions:()->Unit) {
             }
         }
         Copy(when(s.chatModel) {
-            ChatModel.MED -> "Fotoğraf ve PDF dahil tüm sorular için kullanılır. Yanıtlar daha uzun sürebilir. Düşünme modu yoktur."
+            ChatModel.GEMMA -> "Fotoğraf ve PDF dahil tüm sorular için kullanılır. Yanıtlar daha uzun sürebilir. Düşünme modu yoktur."
             ChatModel.FAST -> "Hızlı yanıt verir. Daha sık hata yapabilir."
             ChatModel.STANDARD -> "Yanıt hazırlamak daha uzun sürebilir."
             ChatModel.HUIHUI -> "Huihui daha az soruyu reddedebilir. Sağlık uyarıları geçerlidir."
         })
-        if(s.chatModel!=ChatModel.MED) Copy("Fotoğraf ve PDF için Qwen3.5 2B kullanılır.")
+        if(s.chatModel!=ChatModel.GEMMA) Copy("Fotoğraf ve PDF için Qwen3.5 2B kullanılır.")
         Copy("Türkçe yapay ses",true)
         Column(Modifier.fillMaxWidth().selectableGroup()) {
             for(voice in Speaker.entries) {
@@ -219,7 +219,7 @@ private fun Setup(s:Session,mic:Boolean,request:()->Unit,permissions:()->Unit) {
             context.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(mem)
             Copy("Kullanılabilir bellek · ${mem.availMem/1048576} MB")
             Copy("Sürüm ${BuildConfig.VERSION_NAME} · GPL 3.0\nWhisper ve llama.cpp · MIT\neSpeak NG · GPL 3.0+\nNoto Sans · OFL 1.1\nONNX Runtime · MIT\nVosk · Apache 2.0")
-            Copy("MedGemma · Google HAI-DEF. Qwen3.5 ve Huihui · Apache 2.0. Uygulama acil arama yapmaz.")
+            Copy("Gemma 3 4B · Google Gemma. Qwen3.5 ve Huihui · Apache 2.0. Uygulama acil arama yapmaz.")
         }
     }
 }

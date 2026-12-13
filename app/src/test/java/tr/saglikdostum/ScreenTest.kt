@@ -195,14 +195,14 @@ class ScreenTest {
         }
     }
 
-    @Test fun freshInstallUsesMedGemmaWithoutThinkingSwitch() {
+    @Test fun freshInstallUsesGemma3WithoutThinkingSwitch() {
         val s=prepared()
         rule.onNodeWithContentDescription("Düşünme").assertDoesNotExist()
         rule.onNodeWithContentDescription("Sesli oku").assertIsOn()
-        rule.onNodeWithText("MedGemma 4B").performClick()
-        rule.onNodeWithText(ChatModel.MED.label).assertIsSelected()
+        rule.onNodeWithText("Gemma 3 4B").performClick()
+        rule.onNodeWithText(ChatModel.GEMMA.label).assertIsSelected()
         rule.onNodeWithText(ChatModel.FAST.label).assertDoesNotExist()
-        rule.runOnIdle { Assert.assertEquals(listOf(ChatModel.MED),s.availableModels) }
+        rule.runOnIdle { Assert.assertEquals(listOf(ChatModel.GEMMA),s.availableModels) }
     }
 
     @Test fun independentThinkingPreference() {
@@ -315,7 +315,7 @@ class ScreenTest {
         val s=prepared()
         rule.runOnIdle { previousModels(s) }
         rule.onNodeWithContentDescription("Ayarlar").performClick()
-        rule.onNodeWithText(ChatModel.MED.label).performScrollTo().assertIsSelected()
+        rule.onNodeWithText(ChatModel.GEMMA.label).performScrollTo().assertIsSelected()
         shot("models")
         for(choice in listOf(ChatModel.STANDARD,ChatModel.FAST,ChatModel.HUIHUI)) {
             rule.onNodeWithText(choice.label).performScrollTo().performClick().assertIsSelected()
@@ -373,7 +373,7 @@ class ScreenTest {
         rule.runOnIdle {
             Assert.assertFalse(photo.exists())
             val rgb=requireNotNull(s.attachment?.image(context,s.chatModel.projector)) { s.notice }
-            Assert.assertEquals(Model.MEDVISION.path(context).path,rgb.projector)
+            Assert.assertEquals(Model.GEMMA_VISION.path(context).path,rgb.projector)
             Assert.assertEquals(768,rgb.width)
             Assert.assertEquals(512,rgb.height)
             Assert.assertTrue((rgb.rgb[0].toInt() and 255)>245)

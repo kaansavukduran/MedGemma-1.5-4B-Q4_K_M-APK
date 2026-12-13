@@ -2,17 +2,17 @@
 
 ## [⬇ Sağlık Dostum APK’yı indir · 3,97 GB](https://saglik-dostum-apk.pages.dev/)
 
-**Android · 0.17.0 Beta 10**
+**Android · 0.18.0 Beta 11**
 
-Sayfada **APK’yı indir** düğmesine dokunun. Tek dosyada MedGemma 1.5 4B IT Q4_K_M, görsel kodlayıcı, Türkçe konuşma tanıma ve Türkçe yapay sesler bulunur. GitHub hesabı gerekmez.
+Sayfada **APK’yı indir** düğmesine dokunun. Tek dosyada Gemma 3 4B IT Q4_K_M, görsel kodlayıcı, Türkçe konuşma tanıma ve Türkçe yapay sesler bulunur. GitHub hesabı gerekmez.
 
 İndirme başlamazsa Chrome’un adres çubuğuna `https://saglik-dostum-apk.pages.dev/indir` yazın. [Alternatif indirme sayfası](https://saglik-dostum-indir.kaan-savukduran.workers.dev/)
 
 Xiaomi 11T için çevrimdışı Türkçe sesli ve yazılı yardımcı. Önceki sürümü kaldırmadan yeni APK’yı açıp **Güncelle** seçeneğine dokunun.
 
-- **MedGemma 1.5 4B** ilk açılışta seçilidir. Ses, metin, fotoğraf, PDF ve TXT için çalışır. Uygulamayı kaldırmadan güncellerseniz önceki sürümde hazırlanmış Qwen ve Huihui modelleri de **Ayarlar → Yapay zekâ modeli** altında kullanılabilir. Yeni kurulumda yalnızca MedGemma bulunur.
-- MedGemma seçiliyken sol alttaki model adına dokunarak Ayarlar’a gidebilirsiniz. Bu modelin ayrı Düşünme modu yoktur. Önceki modellerden birine dönerseniz Düşünme tercihiniz geri gelir ve fotoğraf ile PDF için Qwen3.5 2B kullanılır.
-- MedGemma [Google HAI-DEF koşulları](app/src/main/assets/licenses/hai-terms.txt), bölüm 3.2 ve [kullanım kısıtlamalarına](app/src/main/assets/licenses/hai-policy.txt) tabidir. Yalnızca genel bilgi içindir.
+- **Gemma 3 4B** ilk açılışta seçilidir. Ses, metin, fotoğraf, PDF ve TXT için çalışır. Uygulamayı kaldırmadan güncellerseniz önceki sürümde hazırlanmış Qwen ve Huihui modelleri de **Ayarlar → Yapay zekâ modeli** altında kullanılabilir. Yeni kurulumda yalnızca Gemma 3 4B bulunur.
+- Gemma 3 4B seçiliyken sol alttaki model adına dokunarak Ayarlar’a gidebilirsiniz. Bu modelin ayrı Düşünme modu yoktur. Qwen veya Huihui modellerinden birine dönerseniz Düşünme tercihiniz geri gelir ve fotoğraf ile PDF için Qwen3.5 2B kullanılır.
+- Gemma 3 4B [Google Gemma koşulları](app/src/main/assets/licenses/gemma-terms.txt), bölüm 3.2 ve [kullanım kısıtlamalarına](app/src/main/assets/licenses/gemma-policy.txt) tabidir. Yalnızca genel bilgi içindir.
 - **Sesli oku** açıksa yanıt tamamlandığında ses otomatik hazırlanır. **Ses hazırlanıyor…** ve **Sesli okuyorum** yazılarını takip edebilirsiniz. Medya sesiniz sıfırsa **Sesi aç** ile dinleyin. Görüşme veya başka bir uygulama sesi engelliyorsa görüşme bittikten sonra **Tekrar dinle** seçeneğini kullanın.
 - Yazı alanının solundaki **+** düğmesine dokunun. **Fotoğraf çek**, **Galeriden seç** veya **Dosya seç** ile tek bir ek seçin. Yeni bir ek seçerseniz öncekinin yerini alır. Göndermeden önce **Kaldır** ile vazgeçebilirsiniz.
 - **Gönder** düğmesine doğrudan basarsanız uygulama fotoğrafı anlatmayı veya metni özetlemeyi dener. Kendi sorunuzu yazabilir veya alanın sağındaki mikrofonla sorabilirsiniz. Görseli incelemek daha uzun sürebilir.
@@ -40,15 +40,15 @@ Android arayüz testindeki örnek metinlerle ana ekran, ek önizlemesi ve geçmi
 ## İlk kurulum
 
 1. İndirmeden önce yaklaşık 14 GB boş alan ayırın. Android’in geçici kurulum alanı ihtiyacı cihaza göre değişebilir.
-2. **Saglik-Dostum-0.17.0-beta.10-arm64-v8a.apk** dosyasını indirin ve Android’de açıp **Yükle** veya **Güncelle** seçeneğine dokunun. Android kurulum izni isterse yalnızca kullandığınız dosya yöneticisine geçici izin verin. Güvenlik taramasını kapatmayın. Kurulum bitince geçici izni geri alın.
-3. **Sağlık Dostum** uygulamasını açın. [Kullanım koşullarını](https://developers.google.com/health-ai-developer-foundations/terms) okuyun. Kabul ediyorsanız **Kabul et ve başla** seçeneğine dokunun. Hazırlık otomatik tamamlanır. İlk kez **Konuş** düğmesine dokunduğunuzda mikrofon için **Uygulamayı kullanırken** seçeneğini seçin.
+2. **Saglik-Dostum-0.18.0-beta.11-arm64-v8a.apk** dosyasını indirin ve Android’de açıp **Yükle** veya **Güncelle** seçeneğine dokunun. Android kurulum izni isterse yalnızca kullandığınız dosya yöneticisine geçici izin verin. Güvenlik taramasını kapatmayın. Kurulum bitince geçici izni geri alın.
+3. **Sağlık Dostum** uygulamasını açın. [Kullanım koşullarını](https://gemma.ai/resources/terms) okuyun. Kabul ediyorsanız **Kabul et ve başla** seçeneğine dokunun. Hazırlık otomatik tamamlanır. İlk kez **Konuş** düğmesine dokunduğunuzda mikrofon için **Uygulamayı kullanırken** seçeneğini seçin.
 4. **Konuş** düğmesine bir defa dokunun, kısa sesten sonra “Uyku neden önemlidir?” diye sorun ve bekleyin. Yanıt otomatik okunur. **Durdur** ve **Tekrar dinle** ses kontrolleridir. Ayarlar için sağ üstteki ayar simgesine dokunun.
 
 APK başka bir cihazdan kabloyla aktarılabilir. İlk açılış dahil internet gerekmez. Model, konuşma tanıma ve Türkçe yapay sesler tek pakettedir. Hazırlık bittikten sonra İndirilenler’deki APK kopyası kaldırılabilir. Uygulamanın kendisini kaldırmak özel verileri ve tercihleri siler.
 
 ## Paketin içeriği
 
-Canlı taslak için Vosk Türkçe küçük model paket içinde gelir. Taslak yapay zekâya gönderilmez. Soruyu Whisper Base yeniden çözümler. Unsloth MedGemma 1.5 4B IT Q4_K_M, F16 görsel kodlayıcı, Whisper Base, Seslen ve DFKI ses modelleri ilk açılışta cihaz üzerinde SHA-256 ile denetlenir. Önceden içe aktarılmış ve doğrulanmış bileşenler korunur. Seslen veya DFKI bir ses parçasını dört saniyede hazırlayamazsa daha mekanik bir yedek ses olan eSpeak NG tr+m3 devreye girer. Geciken ses ayrıca oynatılmaz. Bu paket kişisel ve ticari olmayan kullanım içindir.
+Canlı taslak için Vosk Türkçe küçük model paket içinde gelir. Taslak yapay zekâya gönderilmez. Soruyu Whisper Base yeniden çözümler. Unsloth Gemma 3 4B IT Q4_K_M, F16 görsel kodlayıcı, Whisper Base, Seslen ve DFKI ses modelleri ilk açılışta cihaz üzerinde SHA-256 ile denetlenir. Yeni modeller doğrulandıktan sonra Beta 10’un MedGemma ve görsel kodlayıcı kopyaları silinir. Varsa Qwen ve Huihui dosyaları korunur. Seslen veya DFKI bir ses parçasını dört saniyede hazırlayamazsa daha mekanik bir yedek ses olan eSpeak NG tr+m3 devreye girer. Geciken ses ayrıca oynatılmaz. Bu paket kişisel ve ticari olmayan kullanım içindir.
 
 ## Gizlilik
 
@@ -78,10 +78,10 @@ Gradle yalnızca uygulama tabanını üretir. Tam paket için Python 3.11+, SD_K
 
 ```bash
 env -u SD_KEYSTORE -u SD_PASSWORD ./gradlew assembleRelease
-curl -fL https://huggingface.co/unsloth/medgemma-1.5-4b-it-GGUF/resolve/3855f948626b7ae42bccd082757f15078c53e758/medgemma-1.5-4b-it-Q4_K_M.gguf -o medgemma.gguf
-curl -fL https://huggingface.co/unsloth/medgemma-1.5-4b-it-GGUF/resolve/3855f948626b7ae42bccd082757f15078c53e758/mmproj-F16.gguf -o medvision.gguf
+curl -fL https://huggingface.co/unsloth/gemma-3-4b-it-GGUF/resolve/5a3566e716d80f709ed7b79817eaf7733d2a1fce/gemma-3-4b-it-Q4_K_M.gguf -o gemma3.gguf
+curl -fL https://huggingface.co/unsloth/gemma-3-4b-it-GGUF/resolve/5a3566e716d80f709ed7b79817eaf7733d2a1fce/mmproj-F16.gguf -o gemma3vision.gguf
 curl -fL https://huggingface.co/rhasspy/piper-voices/resolve/787e2bde51f316fdd6727dbe37b765f37c766413/tr/tr_TR/dfki/medium/tr_TR-dfki-medium.onnx -o dfki.onnx
-bash scripts/bundle.sh app/build/outputs/apk/release/app-release-unsigned.apk medgemma.gguf dfki.onnx full.apk
+bash scripts/bundle.sh app/build/outputs/apk/release/app-release-unsigned.apk gemma3.gguf dfki.onnx full.apk
 bash scripts/check-apk.sh full.apk
 ```
 
