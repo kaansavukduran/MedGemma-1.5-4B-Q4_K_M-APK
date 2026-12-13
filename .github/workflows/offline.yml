@@ -15,12 +15,12 @@ jobs:
           for f in scripts/restore.py scripts/smoke.py signed/layout.json signed/base; do
             source_sha="$GITHUB_SHA"
             if [[ "$f" == signed/* && "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
-              source_sha=35d1df70cf6dba7cdea9438333c1945acaff1d5f6899285964129f402c8e1435
+              source_sha=c365f681a971b95607c4b9eb7e52c64d0edae8781d40d5862989021192239fc3
             fi
             curl -fsSL --retry 4 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$source_sha/$f" -o "$f"
           done
-          python3 scripts/restore.py restore Saglik-Dostum-0.15.1-beta.8-arm64-v8a.apk
-          rm -f signed/whisper signed/fast signed/qwen35 signed/mmproj signed/dfki signed/ses signed/metin
+          python3 scripts/restore.py restore Saglik-Dostum-0.16.0-beta.9-arm64-v8a.apk
+          rm -f signed/whisper signed/fast signed/huihui signed/qwen35 signed/mmproj signed/dfki signed/ses signed/metin
           tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
           "$tools" verify --print-certs *.apk | tee cert.txt
           grep -q '6736a82e90f437bae3757671702db1df53fd8343ac2c01dbc7253093cba66fed' cert.txt
@@ -66,13 +66,13 @@ jobs:
           adb shell wm density 300
           adb shell svc wifi disable
           adb shell svc data disable
-      - name: Verify upgrade, chat retention, attachments, thinking switch and auto-read offline
+      - name: Verify upgrade, model choice, chat retention, attachments, thinking switch and auto-read offline
         run: |
           set -euo pipefail
           trap 'adb logcat -b crash -d | tail -60; adb shell dumpsys window | grep mCurrentFocus; adb shell df -h /data; df -h .' ERR
           adb shell df -h /data
-          curl --retry 4 -fsSL "https://saglik-dostum-apk.pages.dev/Saglik-Dostum-0.14.0-beta.7-arm64-v8a.apk" -o previous.apk
-          echo "0673b2f4506d1c456434db554b460b402ab66daea847083d6dc8f7da282e41ea  previous.apk" | sha256sum -c -
+          curl --retry 4 -fsSL "https://saglik-dostum-apk.pages.dev/Saglik-Dostum-0.15.1-beta.8-arm64-v8a.apk" -o previous.apk
+          echo "59c0b07c72916eca8545d5d310bf3d9f54fcaf83e33cc97158592e144ae2b516  previous.apk" | sha256sum -c -
           adb install -g previous.apk
-          adb shell dumpsys package tr.saglikdostum | grep -F 'versionName=0.14.0-beta.7'
+          adb shell dumpsys package tr.saglikdostum | grep -F 'versionName=0.15.1-beta.8'
           python3 scripts/smoke.py
