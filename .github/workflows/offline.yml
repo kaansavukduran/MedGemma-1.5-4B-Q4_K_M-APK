@@ -15,11 +15,11 @@ jobs:
           for f in scripts/restore.py scripts/smoke.py signed/layout.json signed/base; do
             source_sha="$GITHUB_SHA"
             if [[ "$f" == signed/* && "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
-              source_sha=037ffa9cbabaf5bd9cf939ef9bcff2ebb82a5a1be131db32fcf9be8eb9827762
+              source_sha=35d1df70cf6dba7cdea9438333c1945acaff1d5f6899285964129f402c8e1435
             fi
             curl -fsSL --retry 4 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$source_sha/$f" -o "$f"
           done
-          python3 scripts/restore.py restore Saglik-Dostum-0.15.0-beta.8-arm64-v8a.apk
+          python3 scripts/restore.py restore Saglik-Dostum-0.15.1-beta.8-arm64-v8a.apk
           rm -f signed/whisper signed/fast signed/qwen35 signed/mmproj signed/dfki signed/ses signed/metin
           tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
           "$tools" verify --print-certs *.apk | tee cert.txt
