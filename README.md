@@ -1,10 +1,10 @@
 # Sağlık Dostum
 
-## [⬇ Sağlık Dostum APK’yı indir · 3,12 GB](https://saglik-dostum-apk.pages.dev/)
+## [⬇ Sağlık Dostum APK’yı indir · 1,91 GB](https://saglik-dostum-apk.pages.dev/)
 
-**Android · 0.12.0 Beta 5**
+**Android · 0.13.0 Beta 6**
 
-Sayfada **APK’yı indir** düğmesine dokunun. Tek dosyada MedGemma, Türkçe konuşma tanıma ve Türkçe yapay sesler bulunur. GitHub hesabı gerekmez.
+Sayfada **APK’yı indir** düğmesine dokunun. Tek dosyada Qwen3.5 2B, Türkçe konuşma tanıma ve Türkçe yapay sesler bulunur. GitHub hesabı gerekmez.
 
 İndirme başlamazsa Chrome’un adres çubuğuna `https://saglik-dostum-apk.pages.dev/indir` yazın. [Alternatif indirme sayfası](https://saglik-dostum-indir.kaan-savukduran.workers.dev/)
 
@@ -13,24 +13,25 @@ Xiaomi 11T için çevrimdışı Türkçe sesli ve yazılı yardımcı. Önceki s
 - **Konuş** düğmesine dokunun. Konuşurken ses seviyesi ve geçici metin görünür. Kısa bir sessizlikten sonra uygulama sorunun tamamını tekrar çözümler. Taslak değişebilir.
 - **Sorunuzu yazın** alanına dokunup yazın ve **Gönder** düğmesine basın. Mikrofon izni gerekmez.
 - **Sorunuz** bölümünde yanlış duyulan metni **Düzelt** ile değiştirip tekrar gönderebilirsiniz.
-- MedGemma yazarken tamamlanan kelimeler **Taslak** olarak görünür. Taslak değişebilir. Yanıtın tamamı kontrol edildikten sonra sesli okuma başlar. Hazır güvenlik uyarıları doğrudan gösterilir. **Durdur** sesi keser, metin kalır. **Tekrar dinle** son yanıtı okur. **Sesli oku** anahtarı otomatik seslendirme tercihinizi kaydeder.
+- Sol alttaki **Düşünme** anahtarı başlangıçta kapalıdır. Açıkken model yanıt öncesinde ek işlem yapabilir. Bu sırada **Düşünüyorum…** görünür. Bu seçenek süreyi uzatabilir ve doğruluk garantisi vermez. **Sesli oku** ayrı bir ayardır. Her iki seçim de uygulamayı yeniden açtığınızda korunur. Model düşünmeyi 1.024 token sınırı içinde bitiremezse kısmi sonuç atılır ve aynı soru bir kez hızlı modda yeniden işlenir. Bu işlem anahtarı değiştirmez.
+- Qwen yazarken tamamlanan kelimeler **Taslak** olarak görünür. Taslak değişebilir. Yanıtın tamamı kontrol edildikten sonra sesli okuma başlar. Hazır güvenlik uyarıları doğrudan gösterilir. **Durdur** sesi keser, metin kalır. **Tekrar dinle** son yanıtı okur. **Sesli oku** anahtarı otomatik seslendirme tercihinizi kaydeder.
 - **Geçmiş** bölümünden bir sohbeti açın. Son soru ve yanıtı görürsünüz. Eski mesajları okumak için **Önceki mesajları göster** düğmesine dokunun. Aynı sohbetten devam edebilir veya **Geçmiş → Yeni sohbet** ile baştan başlayabilirsiniz.
 - **Ayarlar → Türkçe yapay ses** bölümünde bir ses seçin, **Sesi dene** ve ardından **Konuşma ekranını aç** düğmesine dokunun. Varsayılan ses Ege’dir. Serdar, Ayşe ve önceki DFKI sesi de pakete dahildir.
 
 Seslen yapay ses örnekleri · [Ege](docs/audio/ege.mp3) · [Serdar](docs/audio/serdar.mp3) · [Ayşe](docs/audio/ayse.mp3)
 
-**Deneysel beta.** Genel sağlık bilgileri hatalı olabilir. Konuşma tanıma sistemi bir sözcüğü veya olumsuzluğu yanlış duyabilir. Tıbbi karar, tanı, ilaç ve tedavi için bir sağlık uzmanına başvurun. Acil durumlarda **112'yi kendiniz arayın**. Uygulama acil çağrı başlatamaz, belirtilerin tümünü tanıyamaz ve güvenli yanıt garantisi vermez. [Google'ın kullanım sınırları](https://developers.google.com/health-ai-developer-foundations/medgemma/model-card).
+**Deneysel beta.** Genel sağlık bilgileri hatalı olabilir. Konuşma tanıma sistemi bir sözcüğü veya olumsuzluğu yanlış duyabilir. Tıbbi karar, tanı, ilaç ve tedavi için bir sağlık uzmanına başvurun. Acil durumlarda **112'yi kendiniz arayın**. Uygulama acil çağrı başlatamaz, belirtilerin tümünü tanıyamaz ve güvenli yanıt garantisi vermez.
 
 ## Uygulama ekranları
 
-Android arayüz testindeki örnek metinlerle ana ekran, canlı yanıt ve geçmiş görünümü.
+Android arayüz testindeki örnek metinlerle ana ekran, düşünme anahtarı ve geçmiş görünümü.
 
-<img src="docs/screens/talk.png" width="30%" alt="Konuşma ve yazı alanı"> <img src="docs/screens/stream.png" width="30%" alt="Canlı taslak"> <img src="docs/screens/history.png" width="30%" alt="Geçmiş">
+<img src="docs/screens/talk.png" width="30%" alt="Konuşma ve yazı alanı"> <img src="docs/screens/thinking.png" width="30%" alt="Düşünme açık"> <img src="docs/screens/history.png" width="30%" alt="Geçmiş">
 
 ## İlk kurulum
 
-1. İndirmeden önce yaklaşık 11 GB boş alan ayırın. APK, Android'in kurduğu kopya ve hazırlanan veriler birlikte yaklaşık 9,3 GB yer kaplar.
-2. **Saglik-Dostum-0.12.0-beta.5-arm64-v8a.apk** dosyasını indirin ve Android’de açıp **Yükle** veya **Güncelle** seçeneğine dokunun. Android kurulum izni isterse yalnızca kullandığınız dosya yöneticisine geçici izin verin. Güvenlik taramasını kapatmayın. Kurulum bitince geçici izni geri alın.
+1. İndirmeden önce yaklaşık 8 GB boş alan ayırın. Android’in geçici kurulum alanı ihtiyacı cihaza göre değişebilir.
+2. **Saglik-Dostum-0.13.0-beta.6-arm64-v8a.apk** dosyasını indirin ve Android’de açıp **Yükle** veya **Güncelle** seçeneğine dokunun. Android kurulum izni isterse yalnızca kullandığınız dosya yöneticisine geçici izin verin. Güvenlik taramasını kapatmayın. Kurulum bitince geçici izni geri alın.
 3. **Sağlık Dostum** uygulamasını açın. [Kullanım koşullarını](https://developers.google.com/health-ai-developer-foundations/terms) okuyun. Kabul ediyorsanız **Kabul et ve başla** seçeneğine dokunun. Hazırlık otomatik tamamlanır. İlk kez **Konuş** düğmesine dokunduğunuzda mikrofon için **Uygulamayı kullanırken** seçeneğini seçin.
 4. **Konuş** düğmesine bir defa dokunun, kısa sesten sonra “Uyku neden önemlidir?” diye sorun ve bekleyin. Yanıt otomatik okunur. **Durdur** ve **Tekrar dinle** ses kontrolleridir. Ayarlar için sağ üstteki ayar simgesine dokunun.
 
@@ -38,7 +39,7 @@ APK başka bir cihazdan kabloyla aktarılabilir. İlk açılış dahil internet 
 
 ## Paketin içeriği
 
-Canlı taslak için Vosk Türkçe küçük model paket içinde gelir. Taslak yapay zekâya gönderilmez. Soruyu Whisper Base yeniden çözümler. Unsloth MedGemma 1.5 4B IT Q4_K_M, Whisper Base, Seslen ve DFKI ses modelleri ilk açılışta cihaz üzerinde SHA-256 ile denetlenir. Önceden içe aktarılmış ve doğrulanmış bileşenler korunur. Seslen açılamazsa DFKI, DFKI çalışamazsa eSpeak NG tr+m3 yedek sestir. Bu paket kişisel ve ticari olmayan kullanım içindir. Model kullanımı HAI-DEF sözleşmesinin [3.2 bölümündeki kısıtlamalara](app/src/main/assets/licenses/hai-terms.txt) ve [yasak kullanım politikasına](app/src/main/assets/licenses/hai-policy.txt) tabidir.
+Canlı taslak için Vosk Türkçe küçük model paket içinde gelir. Taslak yapay zekâya gönderilmez. Soruyu Whisper Base yeniden çözümler. Unsloth Qwen3.5 2B Q4_K_M, Whisper Base, Seslen ve DFKI ses modelleri ilk açılışta cihaz üzerinde SHA-256 ile denetlenir. Önceden içe aktarılmış ve doğrulanmış bileşenler korunur. Seslen açılamazsa DFKI, DFKI çalışamazsa eSpeak NG tr+m3 yedek sestir. Bu paket kişisel ve ticari olmayan kullanım içindir. Qwen3.5 genel amaçlıdır. Beta 5’ten geçerken yalnızca eski uygulama modelinin kopyası yeni model doğrulandıktan sonra kaldırılır.
 
 ## Gizlilik
 
@@ -66,9 +67,9 @@ Gradle yalnızca uygulama tabanını üretir. Tam paket için Python 3.11+, SD_K
 
 ```bash
 env -u SD_KEYSTORE -u SD_PASSWORD ./gradlew assembleRelease
-curl -fL https://huggingface.co/unsloth/medgemma-1.5-4b-it-GGUF/resolve/3855f948626b7ae42bccd082757f15078c53e758/medgemma-1.5-4b-it-Q4_K_M.gguf -o medgemma.gguf
+curl -fL https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf -o qwen35.gguf
 curl -fL https://huggingface.co/rhasspy/piper-voices/resolve/787e2bde51f316fdd6727dbe37b765f37c766413/tr/tr_TR/dfki/medium/tr_TR-dfki-medium.onnx -o dfki.onnx
-bash scripts/bundle.sh app/build/outputs/apk/release/app-release-unsigned.apk medgemma.gguf dfki.onnx full.apk
+bash scripts/bundle.sh app/build/outputs/apk/release/app-release-unsigned.apk qwen35.gguf dfki.onnx full.apk
 bash scripts/check-apk.sh full.apk
 ```
 

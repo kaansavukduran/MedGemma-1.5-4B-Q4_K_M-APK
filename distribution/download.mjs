@@ -9,7 +9,12 @@ function release(version, part, hash) {
 const legacy = release("0.10.0-beta.3", 1372980344, "a0e4827f8b5818967f27a2795c5a89637c36eec0fe13de6de548dd9949c50efb");
 const previous = release("0.11.0-beta.4", 1396323587, "a2402b1c4c53019939d83b558e575c9ce51cb3bd95c76df5fd05a73e3d531f31");
 
-const current = release("0.12.0-beta.5", 1559133733, "a00633c645de2bd58259239bc79f74af3ee6561695f99f9d97874b7b471db704");
+const beta5 = release("0.12.0-beta.5", 1559133733, "a00633c645de2bd58259239bc79f74af3ee6561695f99f9d97874b7b471db704");
+
+// Beta 6 fits in one release asset. Keep the older two-part download links valid.
+const current = release("0.13.0-beta.6", 1909213638, "4b4008e870f6a9f3562f38d8b0f5155a7b70d90e91a69340ebdb7aad39f45740");
+current.size = current.part;
+current.origin = current.origin.replace(/origin-$/, current.file);
 
 function bounds(header, size) {
   const match = /^bytes=(\d*)-(\d*)$/.exec(header);
@@ -19,11 +24,11 @@ function bounds(header, size) {
   return start <= end ? [start, end] : null;
 }
 
-async function source({origin, part}, index, start, end) {
+async function source({origin, part, size}, index, start, end) {
   const range = start !== 0 || end !== part - 1;
   const headers = { "Accept-Encoding": "identity", "User-Agent": "Saglik-Dostum-Downloads/1.0" };
   if (range) headers.Range = "bytes=" + start + "-" + end;
-  const r = await fetch(origin + index, { headers, redirect: "follow", cache: "no-store" });
+  const r = await fetch(size === part ? origin : origin + index, { headers, redirect: "follow", cache: "no-store" });
   if (r.status !== (range ? 206 : 200) ||
       Number(r.headers.get("Content-Length")) !== end - start + 1 ||
       (range && r.headers.get("Content-Range") !== "bytes " + start + "-" + end + "/" + part)) {
@@ -70,9 +75,9 @@ input{width:100%;padding:12px;margin-top:14px;font-size:16px}
 <svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true"><path fill="#ff8147" d="M24 44C20 39 2 27 2 15A12 12 0 0 1 24 9A12 12 0 0 1 46 15C46 27 28 39 24 44Z"/><path fill="none" stroke="#15161b" stroke-width="3.1" stroke-linecap="round" d="M12 18v3m6-8v13m6-10v16m6-20v14m6-9v4"/></svg>
 <h1>Sağlık Dostum</h1>
 </header>
-<p>Yanıtı kelime kelime takip edin. Yazı bitince dinleyin. Sohbetlerinizi Geçmiş’ten açın.</p>
+<p>Sol alttan Düşünme’yi açıp kapatın. Yanıtı ekranda takip edin, yazı bitince dinleyin.</p>
 <a id="apk" href="/indir" download="${file}"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>APK’yı indir</a>
-<p class="small">Android · 3,12 GB · Beta 5<br>İndirmeden önce 11 GB boş alan önerilir.</p>
+<p class="small">Android · 1,91 GB · Beta 6<br>İndirmeden önce 8 GB boş alan önerilir.</p>
 <p id="msg" role="status"></p>
 <details><summary>Yeni yapay sesleri dinle</summary>
 <div>Ege<audio aria-label="Ege" preload="none" controls src="https://raw.githubusercontent.com/kaansavukduran/MedGemma-1.5-4B-Q4_K_M-APK/v0.12.0-beta.5/docs/audio/ege.mp3"></audio></div>
@@ -84,7 +89,7 @@ input{width:100%;padding:12px;margin-top:14px;font-size:16px}
 <button id="copy" type="button" hidden>İndirme bağlantısını kopyala</button>
 <input id="url" readonly aria-label="İndirme bağlantısı" hidden>
 </div>
-<p class="small">Önceki sürümü kaldırmayın. İndirilenler’den APK’yı açıp Güncelle’ye dokunun. İlk kez kuruyorsanız Yükle’yi seçin. MedGemma ve Türkçe ses pakete dahildir.</p>
+<p class="small">Önceki sürümü kaldırmayın. İndirilenler’den APK’yı açıp Güncelle’ye dokunun. İlk kez kuruyorsanız Yükle’yi seçin. Qwen3.5 2B ve Türkçe sesler pakete dahildir.</p>
 <p class="small">Yalnızca genel bilgi içindir. Yanıtlar hatalı olabilir. Acil durumda 112’yi arayın.</p>
 </main>
 <script>
@@ -121,7 +126,7 @@ export default {
     if (!["GET", "HEAD"].includes(request.method))
       return new Response(null, { status: 405, headers: {Allow: "GET, HEAD"} });
     if (path === "/") return landing(request.method, current.file);
-    const target = [legacy,previous,current].find(item => path === "/" + item.file) || current;
+    const target = [legacy,previous,beta5,current].find(item => path === "/" + item.file) || current;
     const {file, size, part, etag} = target;
     if (path !== "/indir" && path !== "/" + file) return new Response(null, { status: 404 });
     const ifRange = request.headers.get("If-Range");
