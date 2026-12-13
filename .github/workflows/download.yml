@@ -13,13 +13,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir signed
-          source_sha=7169d3c45893da184eeaad1073415c9cd3d7c7586cdef4f994539902eecfd8c0
+          source_sha=23c64f863c46dcd806936364851cd2fa1869b53482f3ad9abf019adf98afc995
           for f in scripts/restore.py signed/base signed/layout.json; do
             curl -fsSL --retry 4 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$source_sha/$f" -o "${f#scripts/}"
           done
           python3 restore.py restore full.apk
-          echo 'a2402b1c4c53019939d83b558e575c9ce51cb3bd95c76df5fd05a73e3d531f31  full.apk' | sha256sum -c -
-          split -b 1396323587 -d -a 1 full.apk origin-
-          test "$(stat -c%s origin-1)" = 1396323587
+          echo 'a00633c645de2bd58259239bc79f74af3ee6561695f99f9d97874b7b471db704  full.apk' | sha256sum -c -
+          split -b 1559133733 -d -a 1 full.apk origin-
+          test "$(stat -c%s origin-1)" = 1559133733
           sha256sum origin-0 origin-1
-          gh release upload v0.11.0-beta.4 --repo "$GITHUB_REPOSITORY" 'origin-0#Sunucu verisi 1 · İndirme için yukarıdaki APK bağlantısını kullanın' 'origin-1#Sunucu verisi 2 · İndirme için yukarıdaki APK bağlantısını kullanın'
+          gh release upload v0.12.0-beta.5 --repo "$GITHUB_REPOSITORY" 'origin-0#Sunucu verisi 1 · İndirme için yukarıdaki APK bağlantısını kullanın' 'origin-1#Sunucu verisi 2 · İndirme için yukarıdaki APK bağlantısını kullanın'
