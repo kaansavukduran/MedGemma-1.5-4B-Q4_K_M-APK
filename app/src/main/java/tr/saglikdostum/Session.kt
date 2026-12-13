@@ -8,14 +8,33 @@ import androidx.lifecycle.AndroidViewModel
 import java.util.concurrent.Executors
 import java.util.concurrent.CancellationException
 
-class Session(private val app:Application):AndroidViewModel(app) {
+class Session(private val app:Application,private val out:SpeechOutput):AndroidViewModel(app) {
+    constructor(app:Application):this(app,Output())
     private val prefs=app.getSharedPreferences("options",0)
     private val ui=Handler(Looper.getMainLooper())
     private val audio=app.getSystemService(AudioManager::class.java)
-    private val focus=AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-        .setAudioAttributes(Output.attributes).setWillPauseWhenDucked(true)
-        .setOnAudioFocusChangeListener({ if(it<0) stop() },ui).build()
-    private val out=Output()
+    @Volatile private var focus:AudioFocusRequest?=null
+
+    // Each recording and playback owns its request. Ignore callbacks from a previous turn.
+    @Synchronized private fun acquireFocus(turn:Long):Boolean {
+        if(turn!=id || audio.mode!=AudioManager.MODE_NORMAL) return false
+        if(focus!=null) return true
+        lateinit var request:AudioFocusRequest
+        request=AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+            .setAudioAttributes(Output.attributes).setWillPauseWhenDucked(true)
+            .setOnAudioFocusChangeListener({ change ->
+                if(change<0 && turn==id && focus===request) stop()
+            },ui).build()
+        if(audio.requestAudioFocus(request)!=AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return false
+        focus=request
+        return true
+    }
+    @Synchronized private fun releaseFocus(turn:Long=id) {
+        if(turn!=id) return
+        val request=focus ?: return
+        focus=null
+        audio.abandonAudioFocusRequest(request)
+    }
     private val history=ArrayDeque<Pair<String,String>>()
     private val store=Chats(java.io.File(app.noBackupFilesDir,"chats-v1"))
     private var thread=java.util.UUID.randomUUID().toString()
@@ -102,7 +121,7 @@ class Session(private val app:Application):AndroidViewModel(app) {
     fun toggleRead() {
         autoRead=!autoRead
         prefs.edit().putBoolean("autoRead",autoRead).apply()
-        if(!autoRead && mode==Mode.PLAY) stop()
+        if(!autoRead && mode in listOf(Mode.PLAY,Mode.SYNTH)) stop()
     }
     internal var attachment by mutableStateOf<Attachment?>(null)
         private set
@@ -152,12 +171,13 @@ class Session(private val app:Application):AndroidViewModel(app) {
     var speed by mutableIntStateOf(prefs.getInt("speed",90))
     var pause by mutableIntStateOf(prefs.getInt("pause",2500))
     var limit by mutableIntStateOf(prefs.getInt("limit",3))
+    var fast by mutableStateOf(prefs.getBoolean("fast",true))
     var low by mutableStateOf(prefs.getBoolean("low",false))
     var latency by mutableLongStateOf(0)
     val active get()=working || reading
     fun save() {
         prefs.edit().putInt("speed",speed).putInt("pause",pause).putInt("limit",limit)
-            .putString("speaker",speaker.name).putBoolean("keep",keep).putBoolean("low",low).putBoolean("done",hasModel).apply()
+            .putString("speaker",speaker.name).putBoolean("keep",keep).putBoolean("fast",fast).putBoolean("low",low).putBoolean("done",hasModel).apply()
         executor.execute { clearPcm() }
         setup=false; notice="";mode=Mode.READY
     }
@@ -178,7 +198,7 @@ class Session(private val app:Application):AndroidViewModel(app) {
             out.stop()
             runCatching { Hearing.cancel() }
             runCatching { Llm.cancel() }
-            audio.abandonAudioFocusRequest(focus)
+            releaseFocus()
         }
         stream="";preview="";level=0f
         mode=Mode.READY
@@ -220,6 +240,7 @@ class Session(private val app:Application):AndroidViewModel(app) {
         val max=audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
         runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC,maxOf(1,max/3),AudioManager.FLAG_SHOW_UI) }
         mode=Mode.READY
+        if(!setup && replay && answer.isNotBlank()) begin(again=true)
     }
     fun begin(test:Boolean=false,again:Boolean=false,typed:String?=null) {
         if(!accepted || !hasModel || active || progress>=0) return
@@ -228,16 +249,14 @@ class Session(private val app:Application):AndroidViewModel(app) {
         if(!audible && (test || again)) {
             mode=Mode.QUIET;notice="Medya sesini açın.";return
         }
-        val wantAudio=audible && (autoRead || test || again)
-        val focused=(voiceInput || wantAudio) && audio.mode==AudioManager.MODE_NORMAL &&
-            audio.requestAudioFocus(focus)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-        if(!focused && typed==null) {
-            notice="Ses şu anda kullanımda. Yazabilir veya daha sonra tekrar deneyebilirsiniz."
+        val turn=++id
+        if(voiceInput && !acquireFocus(turn)) {
+            notice="Mikrofon şu anda meşgul. Sorunuzu yazabilirsiniz."
             mode=Mode.RETRY;return
         }
-        val read=focused && wantAudio
+        val read=autoRead || test || again
         val file=if(test || again) null else attachment
-        val turn=++id
+        val model=if(fast && file?.picture==null) Model.FAST else Model.QWEN
         working=true
         started=SystemClock.elapsedRealtime()
         preview="";previewFailed=false;level=0f
@@ -252,6 +271,9 @@ class Session(private val app:Application):AndroidViewModel(app) {
         val chatId=thread
         var saveError=false
         var fallback=false
+        var muted=false
+        var unavailable=false
+        var readyToSpeak=false
         val ratio=speed/100f
         val delayMs=pause
         val sentences=limit
@@ -260,13 +282,29 @@ class Session(private val app:Application):AndroidViewModel(app) {
         fun checkTurn() { if(!valid()) throw CancellationException() }
         fun update(action:()->Unit) { ui.post { if(valid()) action() } }
         fun say(text:String,remember:Boolean=false) {
+            checkTurn()
+            update { mode=Mode.SYNTH }
+            if(audio.getStreamVolume(AudioManager.STREAM_MUSIC)==0) { muted=true;return }
+
             val parts=text.split(Regex("(?<=[.!?])\\s+"))
             for((n,part) in parts.withIndex()) {
                 checkTurn()
                 val pcm=if(remember && n<previousPcm.size) previousPcm[n].copyOf()
-                    else Voice.synth(app,part,ratio,selected).also { fallback=fallback || Voice.fallbackUsed }
+                    else out.synth(app,part,ratio,selected).also { fallback=fallback || out.fallbackUsed }
                 try {
                     checkTurn()
+                    // Do not reserve playback for the entire (sometimes long) model run.
+                    // Recheck the volume and retry a brief conflict only once PCM is ready.
+                    if(n==0) {
+                        var attempts=0
+                        while(!acquireFocus(turn)) {
+                            checkTurn()
+                            if(++attempts>=6) { unavailable=true;return }
+                            Thread.sleep(200)
+                        }
+                        checkTurn()
+                        if(audio.getStreamVolume(AudioManager.STREAM_MUSIC)==0) { muted=true;return }
+                    }
                     update { mode=Mode.PLAY }
                     if(remember && n==previousPcm.size && previousPcm.sumOf { it.size } + pcm.size <= 22050*60)
                         previousPcm.add(pcm.copyOf())
@@ -295,7 +333,7 @@ class Session(private val app:Application):AndroidViewModel(app) {
                                 Hearing.listen(delayMs,captions,{ value -> update { level=value } }) {
                                     update { mode=Mode.RECORD }
                                 }
-                            } finally { captions.finish() }
+                            } finally { releaseFocus(turn);captions.finish() }
                             try {
                                 checkTurn()
                                 update { mode=Mode.DECODE;level=0f }
@@ -318,11 +356,11 @@ class Session(private val app:Application):AndroidViewModel(app) {
                             answer="";preview="";replay=false;mode=Mode.THINK
                         }
                         val answer=canned ?: run {
-                            check(Llm.load(Model.QWEN.path(app).path))
+                            check(Llm.load(model.path(app).path))
                             checkTurn()
                             var shown=""
                             val prompt=Answers.prompt(question,history,sentences,file!=null,file?.text)
-                            val raw=Llm.generate(prompt,48+40*sentences,threads,think,file?.image(app)) { text ->
+                            val raw=Llm.generate(prompt,48+40*sentences,threads,think,file?.image(app),sentences) { text ->
                                 checkTurn()
                                 val partial=Answers.partial(text,sentences)
                                 if(partial!=shown) {
@@ -344,12 +382,13 @@ class Session(private val app:Application):AndroidViewModel(app) {
                             try { store.append(chatId,completed) } catch(_:Exception) { saveError=true }
                         }
                         clearPcm();last=answer
+                        readyToSpeak=true
                         val elapsed=SystemClock.elapsedRealtime()-start
                         update {
                             current=completed;stream=""
                             if(file!=null) { attachment=null;draft="" }
                             latency=elapsed;this.answer=answer;replay=true
-                            if(read) mode=Mode.PLAY
+                            if(read) mode=Mode.SYNTH
                         }
                         if(read) say(answer,true)
                     }
@@ -359,18 +398,23 @@ class Session(private val app:Application):AndroidViewModel(app) {
             } catch(t:Throwable) {
                 if(t !is Exception && t !is LinkageError && t !is OutOfMemoryError) throw t
                 failed=true
-                if(valid() && read && !test && !again) runCatching { say("İşlemi tamamlayamadım. Lütfen tekrar deneyin.") }
+                if(valid() && read && !readyToSpeak && !test && !again) runCatching { say("İşlemi tamamlayamadım. Lütfen tekrar deneyin.") }
             } finally {
                 update {
                     stream="";working=false
-                    audio.abandonAudioFocusRequest(focus)
+                    releaseFocus()
                     preview="";level=0f
-                    mode=if(failed || notice==Answers.retry) Mode.RETRY else Mode.READY
+                    mode=when {
+                        muted -> Mode.QUIET
+                        failed || notice==Answers.retry -> Mode.RETRY
+                        else -> Mode.READY
+                    }
                     notice=when {
                         failed && answer.isNotBlank() && !test -> "Ses çalınamadı. Yanıtı ekrandan okuyabilirsiniz."
                         failed -> "İşlem tamamlanamadı. Sorunuzu yazıp tekrar deneyin."
                         notice==Answers.retry -> Answers.retry
-                        !read && autoRead -> "Ses kapalı veya meşgul. Yanıtı ekrandan okuyabilirsiniz."
+                        muted -> "Medya sesi kapalı. Dinlemek için sesi açın."
+                        unavailable -> "Ses şu an meşgul. Biraz sonra tekrar deneyin."
                         saveError -> "Sohbet kaydedilemedi. Telefonda boş alanı kontrol edin."
                         fallback -> "Seçtiğiniz ses açılamadı. Yedek ses kullanıldı."
                         test -> "Doğal ses denemesi bitti."

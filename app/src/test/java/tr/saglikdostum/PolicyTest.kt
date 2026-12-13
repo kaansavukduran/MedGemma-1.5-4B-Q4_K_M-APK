@@ -36,6 +36,12 @@ class PolicyTest {
         assertEquals(Answers.urgent,Answers.clean("112'yi arayın.",2))
         assertEquals("Oran 2 virgül 5.",Answers.clean("Oran 2,5.",3))
     }
+    @Test fun stopAtSentenceBoundary() {
+        assertFalse(Answers.complete("1. Ortalama 2.5 saat.",2))
+        assertTrue(Answers.complete("Günaydın! Nasılsınız?",2))
+        assertFalse(Answers.complete("Merhaba. Bir",2))
+        assertEquals("Merhaba.",Answers.clean("Merhaba. Merhaba.",2))
+    }
     @Test fun limitedContext() {
         val request=Answers.prompt("Soruma devam edeyim.", listOf("UNUT" to "x", "ikinci" to "y", "üçüncü" to "z"),3)
         assertFalse(request.contains("UNUT"))

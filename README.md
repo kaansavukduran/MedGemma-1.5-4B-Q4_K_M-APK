@@ -1,15 +1,17 @@
 # Sağlık Dostum
 
-## [⬇ Sağlık Dostum APK’yı indir · 2,58 GB](https://saglik-dostum-apk.pages.dev/)
+## [⬇ Sağlık Dostum APK’yı indir · 3,11 GB](https://saglik-dostum-apk.pages.dev/)
 
-**Android · 0.14.0 Beta 7**
+**Android · 0.15.0 Beta 8**
 
-Sayfada **APK’yı indir** düğmesine dokunun. Tek dosyada Qwen3.5 2B, Türkçe konuşma tanıma ve Türkçe yapay sesler bulunur. GitHub hesabı gerekmez.
+Sayfada **APK’yı indir** düğmesine dokunun. Tek dosyada Qwen3.5 0,8B ve 2B, Türkçe konuşma tanıma ve Türkçe yapay sesler bulunur. GitHub hesabı gerekmez.
 
 İndirme başlamazsa Chrome’un adres çubuğuna `https://saglik-dostum-apk.pages.dev/indir` yazın. [Alternatif indirme sayfası](https://saglik-dostum-indir.kaan-savukduran.workers.dev/)
 
 Xiaomi 11T için çevrimdışı Türkçe sesli ve yazılı yardımcı. Önceki sürümü kaldırmadan yeni APK’yı açıp **Güncelle** seçeneğine dokunun.
 
+- **Ayarlar → Hızlı yanıt** ilk açılışta açıktır. Sesli ve yazılı sorular ile TXT için Qwen3.5 0,8B kullanılır. Daha büyük modele geçmek için kapatıp **Konuşma ekranını aç** düğmesine dokunun. Fotoğraf ve PDF her zaman Qwen3.5 2B ile incelenir. Bir seferde yalnızca bir dil modeli bellekte tutulur. Model değiştirdikten sonra ilk yanıt gecikebilir.
+- **Sesli oku** açıksa yanıt tamamlandığında ses otomatik hazırlanır. **Ses hazırlanıyor…** ve **Sesli okuyorum** yazılarını takip edebilirsiniz. Medya sesiniz sıfırsa **Sesi aç** ile dinleyin. Görüşme veya başka bir uygulama sesi engelliyorsa görüşme bittikten sonra **Tekrar dinle** seçeneğini kullanın.
 - Yazı alanının solundaki **+** düğmesine dokunun. **Fotoğraf çek**, **Galeriden seç** veya **Dosya seç** ile tek bir ek seçin. Yeni bir ek seçerseniz öncekinin yerini alır. Göndermeden önce **Kaldır** ile vazgeçebilirsiniz.
 - **Gönder** düğmesine doğrudan basarsanız uygulama fotoğrafı anlatmayı veya metni özetlemeyi dener. Kendi sorunuzu yazabilir veya alanın sağındaki mikrofonla sorabilirsiniz. Görseli incelemek daha uzun sürebilir.
 - Fotoğraflar ve şifresiz PDF dosyaları en fazla 20 MB olabilir. PDF’de **Önceki** ve **Sonraki** ile tek sayfa seçilir. Küçük yazılar yanlış okunabilir. Kısa UTF-8 TXT dosyaları en fazla 1.600 bayt olabilir. Tıbbi görüntüleri yorumlamak veya tanı koymak için kullanmayın.
@@ -33,8 +35,8 @@ Android arayüz testindeki örnek metinlerle ana ekran, ek önizlemesi ve geçmi
 
 ## İlk kurulum
 
-1. İndirmeden önce yaklaşık 9 GB boş alan ayırın. Android’in geçici kurulum alanı ihtiyacı cihaza göre değişebilir.
-2. **Saglik-Dostum-0.14.0-beta.7-arm64-v8a.apk** dosyasını indirin ve Android’de açıp **Yükle** veya **Güncelle** seçeneğine dokunun. Android kurulum izni isterse yalnızca kullandığınız dosya yöneticisine geçici izin verin. Güvenlik taramasını kapatmayın. Kurulum bitince geçici izni geri alın.
+1. İndirmeden önce yaklaşık 10 GB boş alan ayırın. Android’in geçici kurulum alanı ihtiyacı cihaza göre değişebilir.
+2. **Saglik-Dostum-0.15.0-beta.8-arm64-v8a.apk** dosyasını indirin ve Android’de açıp **Yükle** veya **Güncelle** seçeneğine dokunun. Android kurulum izni isterse yalnızca kullandığınız dosya yöneticisine geçici izin verin. Güvenlik taramasını kapatmayın. Kurulum bitince geçici izni geri alın.
 3. **Sağlık Dostum** uygulamasını açın. [Kullanım koşullarını](https://developers.google.com/health-ai-developer-foundations/terms) okuyun. Kabul ediyorsanız **Kabul et ve başla** seçeneğine dokunun. Hazırlık otomatik tamamlanır. İlk kez **Konuş** düğmesine dokunduğunuzda mikrofon için **Uygulamayı kullanırken** seçeneğini seçin.
 4. **Konuş** düğmesine bir defa dokunun, kısa sesten sonra “Uyku neden önemlidir?” diye sorun ve bekleyin. Yanıt otomatik okunur. **Durdur** ve **Tekrar dinle** ses kontrolleridir. Ayarlar için sağ üstteki ayar simgesine dokunun.
 
@@ -42,7 +44,7 @@ APK başka bir cihazdan kabloyla aktarılabilir. İlk açılış dahil internet 
 
 ## Paketin içeriği
 
-Canlı taslak için Vosk Türkçe küçük model paket içinde gelir. Taslak yapay zekâya gönderilmez. Soruyu Whisper Base yeniden çözümler. Unsloth Qwen3.5 2B Q4_K_M, F16 görsel kodlayıcı, Whisper Base, Seslen ve DFKI ses modelleri ilk açılışta cihaz üzerinde SHA-256 ile denetlenir. Önceden içe aktarılmış ve doğrulanmış bileşenler korunur. Seslen açılamazsa DFKI, DFKI çalışamazsa eSpeak NG tr+m3 yedek sestir. Bu paket kişisel ve ticari olmayan kullanım içindir. Qwen3.5 genel amaçlıdır. Beta 5’ten geçerken yalnızca eski uygulama modelinin kopyası yeni model doğrulandıktan sonra kaldırılır.
+Canlı taslak için Vosk Türkçe küçük model paket içinde gelir. Taslak yapay zekâya gönderilmez. Soruyu Whisper Base yeniden çözümler. Unsloth Qwen3.5 0,8B ve 2B Q4_K_M, F16 görsel kodlayıcı, Whisper Base, Seslen ve DFKI ses modelleri ilk açılışta cihaz üzerinde SHA-256 ile denetlenir. Önceden içe aktarılmış ve doğrulanmış bileşenler korunur. Seslen açılamazsa DFKI, DFKI çalışamazsa eSpeak NG tr+m3 yedek sestir. Bu paket kişisel ve ticari olmayan kullanım içindir. Qwen3.5 genel amaçlıdır. Beta 5’ten geçerken yalnızca eski uygulama modelinin kopyası yeni model doğrulandıktan sonra kaldırılır.
 
 ## Gizlilik
 
@@ -72,6 +74,7 @@ Gradle yalnızca uygulama tabanını üretir. Tam paket için Python 3.11+, SD_K
 
 ```bash
 env -u SD_KEYSTORE -u SD_PASSWORD ./gradlew assembleRelease
+curl -fL https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/6ab461498e2023f6e3c1baea90a8f0fe38ab64d0/Qwen3.5-0.8B-Q4_K_M.gguf -o fast.gguf
 curl -fL https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf -o qwen35.gguf
 curl -fL https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/mmproj-F16.gguf -o mmproj.gguf
 curl -fL https://huggingface.co/rhasspy/piper-voices/resolve/787e2bde51f316fdd6727dbe37b765f37c766413/tr/tr_TR/dfki/medium/tr_TR-dfki-medium.onnx -o dfki.onnx

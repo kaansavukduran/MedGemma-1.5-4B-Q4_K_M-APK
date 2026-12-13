@@ -39,6 +39,13 @@ object Answers {
         raw.substringBefore("<end_of_turn>").replace(Regex("[*_#>`]")," ")
             .replace(Regex("\\s+")," ").trim(),"")
 
+    // Only stop at a complete sentence. Ignore numeric list markers and decimal points.
+    private val ending=Regex("""(?<!\d)[.!?]+(?=\s|$)""")
+    fun complete(text:String,limit:Int):Boolean {
+        if(text.lastOrNull() !in listOf('.','!','?')) return false
+        return ending.findAll(text).take(limit).count()>=limit
+    }
+
     // The final word can still be a token fragment. Hold it and role prefixes back.
     fun partial(raw:String,limit:Int):String {
         val s=normalized(raw)
@@ -55,7 +62,7 @@ object Answers {
         if(s.isBlank() || drugs.containsMatchIn(flat) ||
             unsafe.containsMatchIn(flat)) return uncertain
         val lines=s.split(Regex("(?<=[.!?])\\s+")).take(limit).filter { it.lastOrNull() in listOf('.','!','?') }
-        return lines.joinToString(" ").replace(Regex("\\b112\\b"),"yüz on iki")
+        return lines.distinct().joinToString(" ").replace(Regex("\\b112\\b"),"yüz on iki")
             .replace(Regex("(\\d)[.,](\\d)"),"$1 virgül $2")
             .replace(Regex("\\bmmHg\\b"),"milimetre cıva").ifBlank { uncertain }
     }

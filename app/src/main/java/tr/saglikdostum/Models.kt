@@ -6,6 +6,7 @@ import java.io.*
 import java.security.MessageDigest
 
 enum class Model(val file:String,val bytes:Long,val sha:String) {
+    FAST("fast.gguf",532517120L,"bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517"),
     QWEN("qwen35.gguf",1280835840L,"aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223"),
     VISION("mmproj.gguf",668227264L,"7035e9cb8d7c6a9681d07eef9a364783e86ea4cd73faab2eabb4f43a101830c7"),
     SPEECH("ggml-base.bin",147951465L,"60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe"),
@@ -17,7 +18,7 @@ enum class Model(val file:String,val bytes:Long,val sha:String) {
     fun installed(c:Context)=path(c).length()==bytes
     private fun bundled(c:Context):InputStream {
         if(this==SPEECH) return c.assets.open(file,AssetManager.ACCESS_STREAMING)
-        val count=((bytes+134217727L)/134217728L).toInt()
+        val count=((bytes+268435455L)/268435456L).toInt()
         // Open a single APK entry at a time, including beyond the 2 GiB offset.
         return SequenceInputStream(object:java.util.Enumeration<InputStream> {
             private var index=0

@@ -42,7 +42,7 @@ val palette = darkColorScheme(primary = Accent, onPrimary = Ink, background = In
 
 enum class Mode(val label:String) {
     READY("Konuş"), WAIT("Dinliyorum"), RECORD("Dinliyorum"),
-    DECODE("Yazıya çeviriyorum"), THINK("Yanıt hazırlıyorum"), PLAY("Durdur"), QUIET("Sesi aç"), RETRY("Tekrar dene")
+    DECODE("Yazıya çeviriyorum"), THINK("Yanıt hazırlıyorum"), SYNTH("Ses hazırlanıyor"), PLAY("Durdur"), QUIET("Sesi aç"), RETRY("Tekrar dene")
 }
 
 @Composable
@@ -125,11 +125,12 @@ private fun Status(s:Session) {
             s.thinking -> "Düşünüyorum…"
             else -> "Yanıt hazırlıyorum"
         }
+        Mode.SYNTH -> "Ses hazırlanıyor…"
         Mode.PLAY -> "Sesli okuyorum"
         else -> return
     }
     Row(Modifier.fillMaxWidth().padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {
-        if(s.mode==Mode.THINK || s.mode==Mode.DECODE)
+        if(s.mode==Mode.THINK || s.mode==Mode.SYNTH || s.mode==Mode.DECODE)
             CircularProgressIndicator(Modifier.size(21.dp),strokeWidth=3.dp,color=Accent)
         else SoundSymbol(if(s.mode==Mode.PLAY) Mode.QUIET else Mode.RECORD,Modifier.size(26.dp))
         Spacer(Modifier.width(10.dp))
@@ -152,7 +153,7 @@ fun TalkScreen(s:Session, listen:()->Unit) {
     }
     val listening=s.mode==Mode.RECORD || s.mode==Mode.WAIT
     val transcribing=listening || s.mode==Mode.DECODE
-    val busy=transcribing || s.mode==Mode.THINK || s.mode==Mode.PLAY
+    val busy=transcribing || s.mode==Mode.THINK || s.mode==Mode.SYNTH || s.mode==Mode.PLAY
     val file=s.attachment
     val writing=s.draft.isNotEmpty()
     fun dismiss() { focus.clearFocus();keyboard?.hide() }

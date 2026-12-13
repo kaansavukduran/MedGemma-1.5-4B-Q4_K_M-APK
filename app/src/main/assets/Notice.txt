@@ -2,3 +2,8 @@ Qwen3.5-2B · Qwen Team, Alibaba Cloud · Apache License 2.0
 https://huggingface.co/Qwen/Qwen3.5-2B
 Unsloth GGUF Q4_K_M quantization and F16 vision projector, distributed unchanged
 https://huggingface.co/unsloth/Qwen3.5-2B-GGUF
+
+Qwen3.5-0.8B · Qwen Team, Alibaba Cloud · Apache License 2.0
+https://huggingface.co/Qwen/Qwen3.5-0.8B
+Unsloth GGUF Q4_K_M quantization, distributed unchanged
+https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF

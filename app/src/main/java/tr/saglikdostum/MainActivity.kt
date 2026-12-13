@@ -152,6 +152,12 @@ private fun Setup(s:Session,mic:Boolean,request:()->Unit,permissions:()->Unit) {
             Action("Telefon ayarlarını aç",onClick=permissions)
         }
         if(s.mode==Mode.QUIET) Action("Sesi aç",onClick=s::louder)
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { Copy("Hızlı yanıt",true) }
+            Switch(s.fast,{s.fast=it},enabled=unlocked,modifier=Modifier.semantics { contentDescription="Hızlı yanıt" })
+        }
+        Copy(if(s.fast) "Qwen 0,8B daha hızlıdır, daha fazla hata yapabilir. Fotoğraf ve PDF için 2B kullanılır."
+            else "Tüm sorular için Qwen 2B kullanılır. Yanıt biraz daha uzun sürebilir.")
         Copy("Türkçe yapay ses",true)
         Column(Modifier.fillMaxWidth().selectableGroup()) {
             for(voice in Speaker.entries) {
@@ -200,7 +206,7 @@ private fun Setup(s:Session,mic:Boolean,request:()->Unit,permissions:()->Unit) {
             context.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(mem)
             Copy("Kullanılabilir bellek · ${mem.availMem/1048576} MB")
             Copy("Sürüm ${BuildConfig.VERSION_NAME} · GPL 3.0\nWhisper ve llama.cpp · MIT\neSpeak NG · GPL 3.0+\nNoto Sans · OFL 1.1\nONNX Runtime · MIT\nVosk · Apache 2.0")
-            Copy("Qwen3.5 2B · Apache 2.0. Uygulama acil arama yapmaz.")
+            Copy("Qwen3.5 0,8B ve 2B · Apache 2.0. Uygulama acil arama yapmaz.")
         }
     }
 }

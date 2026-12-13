@@ -148,7 +148,7 @@ std::string infer(JNIEnv *env, jobject sink, const std::string &prompt, int maxT
     }
     std::vector<llama_token> generated;
     generated.reserve(budget);
-    auto callback = sink ? env->GetMethodID(env->GetObjectClass(sink), "onBytes", "([B)V") : nullptr;
+    auto callback = sink ? env->GetMethodID(env->GetObjectClass(sink), "onBytes", "([B)Z") : nullptr;
     if (sink && !callback) return {};
     std::string result(32768, '\0');
     int length = 0;
@@ -166,9 +166,10 @@ std::string infer(JNIEnv *env, jobject sink, const std::string &prompt, int maxT
             auto bytes = env->NewByteArray(length);
             if (!bytes) return {};
             env->SetByteArrayRegion(bytes, 0, length, reinterpret_cast<const jbyte *>(result.data()));
-            if (!env->ExceptionCheck()) env->CallVoidMethod(sink, callback, bytes);
+            const bool complete = !env->ExceptionCheck() && env->CallBooleanMethod(sink, callback, bytes);
             env->DeleteLocalRef(bytes);
             if (env->ExceptionCheck() || interrupted(nullptr)) return {};
+            if (complete) break;
         }
         if (n + 1 < budget && llama_decode(ctx.get(), llama_batch_get_one(&token, 1)) != 0) return {};
     }

@@ -16,19 +16,23 @@ object Llm {
     fun generate(prompt: String, maxTokens: Int, threads: Int): String =
         generate(prompt, maxTokens, threads, false, null)
 
-    fun interface Sink { fun onBytes(data: ByteArray) }
+    fun interface Sink { fun onBytes(data: ByteArray):Boolean }
 
     fun generate(prompt: String, maxTokens: Int, threads: Int, thinking: Boolean, partial: ((String) -> Unit)?): String =
         generate(prompt,maxTokens,threads,thinking,null,partial)
 
     class Image(val rgb:ByteArray,val width:Int,val height:Int,val projector:String)
-    fun generate(prompt:String,maxTokens:Int,threads:Int,thinking:Boolean,image:Image?,partial:((String)->Unit)?):String {
+    fun generate(prompt:String,maxTokens:Int,threads:Int,thinking:Boolean,image:Image?,partial:((String)->Unit)?):String =
+        generate(prompt,maxTokens,threads,thinking,image,0,partial)
+
+    fun generate(prompt:String,maxTokens:Int,threads:Int,thinking:Boolean,image:Image?,sentences:Int,partial:((String)->Unit)?):String {
         if (prompt.isBlank() || prompt.length > 16384 || maxTokens <= 0) return ""
         val sink = partial?.let { emit -> Sink { bytes ->
             val text = try { bytes.decodeToString(throwOnInvalidSequence = true) }
                 catch (_: CharacterCodingException) { null }
                 finally { bytes.fill(0) }
             if (text != null) emit(text)
+            text!=null && sentences>0 && Answers.complete(text,sentences)
         } }
         val utf8 = nativeGenerate(prompt.toByteArray(Charsets.UTF_8), maxTokens, threads, thinking, sink,
             image?.rgb,image?.width ?: 0,image?.height ?: 0,image?.projector?.toByteArray()) ?: return ""

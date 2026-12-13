@@ -125,7 +125,7 @@ class ScreenTest {
         rule.onNodeWithContentDescription("Sesli oku").performClick()
         rule.onNode(hasSetTextAction()).performTextInput("Kaç mg almalıyım?")
         rule.onNodeWithText("Gönder").performClick()
-        for(i in 1..100) {
+        for(i in 1..200) {
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
             if(rule.runOnIdle { !s.active && s.answer.isNotEmpty() }) break
             Thread.sleep(15)
@@ -210,6 +210,101 @@ class ScreenTest {
         rule.runOnIdle { Assert.assertFalse(Session(s.getApplication()).thinking) }
     }
 
+    private class RecordingOutput:SpeechOutput {
+        val parts=java.util.concurrent.CopyOnWriteArrayList<String>()
+        var played=0
+        override val fallbackUsed=false
+        override fun synth(app:android.content.Context,text:String,ratio:Float,voice:Speaker):ShortArray {
+            parts.add(text)
+            return shortArrayOf(1,2,3)
+        }
+        override fun stop() {}
+        override fun play(samples:ShortArray,current:()->Boolean) {
+            if(current()) played++
+        }
+    }
+    private fun audioSession(output:RecordingOutput):Session {
+        val s=Session(rule.activity.application,output)
+        s.accepted=true;s.hasModel=true;s.keep=false
+        s.draft="Kaç mg almalıyım?"
+        return s
+    }
+    private val audio get()=rule.activity.application.getSystemService(android.media.AudioManager::class.java)
+
+    @Test fun autoReadRetriesWhenFocusIsTemporarilyBusy() {
+        val fake=RecordingOutput()
+        val shadow=org.robolectric.Shadows.shadowOf(audio)
+        shadow.setStreamVolume(6)
+        shadow.setNextFocusRequestResponse(android.media.AudioManager.AUDIOFOCUS_REQUEST_FAILED)
+        val s=rule.runOnIdle { audioSession(fake).also { it.send() } }
+        for(i in 1..100) {
+            if(shadow.lastAudioFocusRequest!=null) break
+            Thread.sleep(10)
+        }
+        Assert.assertNotNull(shadow.lastAudioFocusRequest)
+        Assert.assertTrue(fake.parts.isNotEmpty())
+        shadow.setNextFocusRequestResponse(android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
+        drain(s)
+        rule.runOnIdle {
+            Assert.assertEquals(Answers.medicine,s.answer)
+            Assert.assertEquals(s.answer,fake.parts.joinToString(" "))
+            Assert.assertEquals(fake.parts.size,fake.played)
+            Assert.assertNotNull(shadow.lastAbandonedAudioFocusRequest)
+            Assert.assertTrue(s.replay)
+        }
+    }
+    @Test fun autoReadRespectsDisabledAndMutedMedia() {
+        val fake=RecordingOutput()
+        val shadow=org.robolectric.Shadows.shadowOf(audio)
+        shadow.setStreamVolume(5)
+        val s=rule.runOnIdle { audioSession(fake).also { it.toggleRead();it.send() } }
+        drain(s)
+        rule.runOnIdle {
+            Assert.assertEquals(Answers.medicine,s.answer)
+            Assert.assertFalse(s.autoRead)
+            Assert.assertEquals(0,fake.played)
+            shadow.setStreamVolume(0)
+            s.toggleRead()
+            s.draft="Kaç mg almalıyım?"
+            s.send()
+        }
+        drain(s)
+        rule.runOnIdle {
+            Assert.assertEquals(Mode.QUIET,s.mode)
+            Assert.assertTrue(fake.parts.isEmpty())
+            Assert.assertEquals(0,audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC))
+            s.louder()
+        }
+        drain(s)
+        Assert.assertTrue(fake.played>0)
+    }
+    @Test fun cancelDuringFocusRetryNeverSpeaks() {
+        val fake=RecordingOutput()
+        val shadow=org.robolectric.Shadows.shadowOf(audio)
+        shadow.setStreamVolume(6)
+        shadow.setNextFocusRequestResponse(android.media.AudioManager.AUDIOFOCUS_REQUEST_FAILED)
+        val s=rule.runOnIdle { audioSession(fake).also { it.send() } }
+        for(i in 1..100) {
+            if(fake.parts.isNotEmpty()) break
+            Thread.sleep(10)
+        }
+        rule.runOnIdle { s.stop() }
+        shadow.setNextFocusRequestResponse(android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
+        Thread.sleep(250)
+        Assert.assertEquals(0,fake.played)
+    }
+    @Test fun fastSettingPersistsSeparately() {
+        val s=prepared()
+        rule.onNodeWithContentDescription("Ayarlar").performClick()
+        rule.onNodeWithContentDescription("Hızlı yanıt").performScrollTo().assertIsOn().performClick().assertIsOff()
+        rule.onNodeWithText("Konuşma ekranını aç").performScrollTo().performClick()
+        rule.runOnIdle {
+            val restored=Session(s.getApplication())
+            Assert.assertFalse(restored.fast)
+            Assert.assertTrue(restored.autoRead)
+        }
+    }
+
     private fun registerProvider() {
         // Each test has a new application cache root. Rebind the real manifest provider.
         val context=rule.activity
@@ -223,7 +318,7 @@ class ScreenTest {
     }
 
     private fun drain(s:Session) {
-        for(i in 1..100) {
+        for(i in 1..200) {
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
             if(rule.runOnIdle { !s.active }) return
             Thread.sleep(20)

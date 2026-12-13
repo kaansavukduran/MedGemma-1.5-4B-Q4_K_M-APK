@@ -4,14 +4,23 @@ import android.media.*
 import android.os.SystemClock
 
 /** Short streaming writes bound cancellation latency. Playback is worker-only. */
-class Output {
+interface SpeechOutput {
+    fun synth(app:android.content.Context,text:String,ratio:Float,voice:Speaker):ShortArray
+    val fallbackUsed:Boolean
+    fun play(samples:ShortArray,current:()->Boolean)
+    fun stop()
+}
+
+class Output:SpeechOutput {
+    override fun synth(app:android.content.Context,text:String,ratio:Float,voice:Speaker)=Voice.synth(app,text,ratio,voice)
+    override val fallbackUsed get()=Voice.fallbackUsed
     private val lock=Any()
     private var active: AudioTrack?=null
-    fun stop() = synchronized(lock) {
+    override fun stop() = synchronized(lock) {
         active?.let { runCatching { it.pause();it.flush() } }
         Unit
     }
-    fun play(samples:ShortArray, current:()->Boolean) {
+    override fun play(samples:ShortArray, current:()->Boolean) {
         if(!current()) return
         require(samples.isNotEmpty())
         val rate=22050
