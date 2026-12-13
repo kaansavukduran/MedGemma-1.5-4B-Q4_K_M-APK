@@ -5,7 +5,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 22
     steps:
       - name: Restore the pre-signed offline package
@@ -15,11 +15,11 @@ jobs:
           for f in scripts/restore.py scripts/smoke.py signed/layout.json signed/base; do
             source_sha="$GITHUB_SHA"
             if [[ "$f" == signed/* && "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
-              source_sha=f350c09325b823a49a1574be506664ae153cddd0c1697a36927b53685482fa5a
+              source_sha=0e7afa92635e0f490f0d73a8de241454c6e09ec34a85242ef8c2ce7ec730acb4
             fi
             curl -fsSL --retry 4 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$source_sha/$f" -o "$f"
           done
-          python3 scripts/restore.py restore Saglik-Dostum-0.13.0-beta.6-arm64-v8a.apk
+          python3 scripts/restore.py restore Saglik-Dostum-0.13.1-beta.6-arm64-v8a.apk
           rm -f signed/whisper signed/qwen35 signed/dfki signed/ses signed/metin
           tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
           "$tools" verify --print-certs *.apk | tee cert.txt

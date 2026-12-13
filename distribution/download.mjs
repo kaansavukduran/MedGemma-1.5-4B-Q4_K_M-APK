@@ -12,7 +12,7 @@ const previous = release("0.11.0-beta.4", 1396323587, "a2402b1c4c53019939d83b558
 const beta5 = release("0.12.0-beta.5", 1559133733, "a00633c645de2bd58259239bc79f74af3ee6561695f99f9d97874b7b471db704");
 
 // Beta 6 fits in one release asset. Keep the older two-part download links valid.
-const current = release("0.13.0-beta.6", 1909213638, "4b4008e870f6a9f3562f38d8b0f5155a7b70d90e91a69340ebdb7aad39f45740");
+const current = release("0.13.1-beta.6", 1909213638, "5df3daf3c7031eb838f62357ebd8e12b44101fbcbb5dd1a806157ce68f8deaff");
 current.size = current.part;
 current.origin = current.origin.replace(/origin-$/, current.file);
 

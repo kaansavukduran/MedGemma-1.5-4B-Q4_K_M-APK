@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Public download regression check. No credentials or GitHub session required.
 set -euo pipefail
-file=Saglik-Dostum-0.13.0-beta.6-arm64-v8a.apk
+file=Saglik-Dostum-0.13.1-beta.6-arm64-v8a.apk
 for host in saglik-dostum-apk.pages.dev saglik-dostum-indir.kaan-savukduran.workers.dev; do
   page=$(curl -q -fsS "https://$host/")
   grep -Fq "href=\"/indir\" download=\"$file\"" <<<"$page"
   test "$(curl -q -fsS -r 0-3 "https://$host/indir" | od -An -tx1 | tr -d ' \n')" = 504b0304
 done
 url="https://saglik-dostum-apk.pages.dev/indir"
-expected=4b4008e870f6a9f3562f38d8b0f5155a7b70d90e91a69340ebdb7aad39f45740
+expected=5df3daf3c7031eb838f62357ebd8e12b44101fbcbb5dd1a806157ce68f8deaff
 headers="$(curl -q -fsSI "$url" | tr -d '\r')"
 grep -Fqi "Content-Disposition: attachment; filename=\"$file\"" <<<"$headers"
 grep -Fqi 'Content-Length: 1909213638' <<<"$headers"
