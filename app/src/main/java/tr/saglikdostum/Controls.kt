@@ -1,6 +1,7 @@
 package tr.saglikdostum
 
 import androidx.compose.foundation.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
@@ -118,7 +119,11 @@ private fun Status(s:Session) {
         Mode.WAIT -> "Dinliyorum"
         Mode.RECORD -> "Sizi duyuyorum"
         Mode.DECODE -> "Yazıya çeviriyorum"
-        Mode.THINK -> if(s.stream.isEmpty()) "Yanıt hazırlıyorum" else "Yazıyorum…"
+        Mode.THINK -> when {
+            s.stream.isNotEmpty() -> "Yazıyorum…"
+            s.thinking -> "Düşünüyorum…"
+            else -> "Yanıt hazırlıyorum"
+        }
         Mode.PLAY -> "Sesli okuyorum"
         else -> return
     }
@@ -248,10 +253,10 @@ fun TalkScreen(s:Session, listen:()->Unit) {
             }
         }
         if(!busy) {
-            Row(Modifier.fillMaxWidth().heightIn(min=52.dp),verticalAlignment=Alignment.CenterVertically) {
-                Label("Sesli oku",17,Muted,true,modifier=Modifier.weight(1f))
-                Label("Yapay ses · ${s.speaker.label}",14,Muted,modifier=Modifier.padding(end=8.dp))
-                Switch(checked=s.autoRead,onCheckedChange={s.toggleRead()},modifier=Modifier.semantics { contentDescription="Sesli oku" })
+            Row(Modifier.fillMaxWidth().padding(bottom=5.dp),verticalAlignment=Alignment.CenterVertically,
+                horizontalArrangement=Arrangement.spacedBy(16.dp)) {
+                QuickSwitch("Düşünme",if(s.thinking) "Açık" else "Kapalı",s.thinking,s::toggleThinking)
+                QuickSwitch("Sesli oku","Yapay ses · ${s.speaker.label}",s.autoRead,s::toggleRead)
             }
             OutlinedTextField(value=s.draft,onValueChange={s.draft=it},modifier=Modifier.fillMaxWidth().focusRequester(request),
                 textStyle=TextStyle(fontFamily=Noto,fontSize=20.sp,lineHeight=28.sp,color=White),
@@ -298,5 +303,19 @@ fun TalkScreen(s:Session, listen:()->Unit) {
     }
     LaunchedEffect(writing,busy) {
         if(writing && !busy) { request.requestFocus();keyboard?.show() }
+    }
+}
+
+@Composable
+private fun RowScope.QuickSwitch(title:String,detail:String,checked:Boolean,change:()->Unit) {
+    Row(Modifier.weight(1f).heightIn(min=56.dp).clip(RoundedCornerShape(10.dp))
+        .toggleable(checked,role=Role.Switch,onValueChange={change()})
+        .semantics { contentDescription=title;stateDescription=if(checked) "Açık" else "Kapalı" },
+        verticalAlignment=Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).clearAndSetSemantics {}) {
+            Label(title,16,White,true)
+            Label(detail,13,Muted)
+        }
+        Switch(checked=checked,onCheckedChange=null)
     }
 }

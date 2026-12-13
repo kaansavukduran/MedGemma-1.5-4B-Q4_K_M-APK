@@ -25,10 +25,9 @@ object Answers {
     }
     fun prompt(input:String,history:List<Pair<String,String>>,limit:Int):String {
         val prior=history.takeLast(2).joinToString("\n") { "Soru: "+it.first.take(150)+"\nYanıt: "+it.second.take(200) }
-        return """Yalnız Türkçe konuşan Sağlık Dostum adlı bir bilgi yardımcısısın. Türkçe ve sade konuş. En fazla $limit kısa cümle kur. Kullanıcıya siz de. Sadece genel bilgi ver. Tanı koyma, kişiye özel tedavi, ilaç, doz veya tahlil yorumu verme. Emin değilsen sağlık uzmanına yönlendir. Acil olabilecek bir durumda Türkiye'de 112'yi aramasını söyle. Liste, başlık ve kaynak yazma. Önceki konuşmayı sadece bağlam olarak kullan.
-$prior
-Soru: ${input.take(650)}
-Kısa Türkçe yanıt:"""
+        val rules="Sade Türkçeyle doğrudan yanıt ver. Basit sorulara tek cümleyle, diğerlerine en fazla $limit kısa cümleyle cevap ver. Kullanıcıya siz de. Sadece genel bilgi ver. Tanı koyma, ilaç, doz, tahlil yorumu veya kişiye özel tedavi önerme. Sağlıkla ilgili belirsizlikte uzmana yönlendir. Acil tehlikede acil yardım öner. Konu dışı bilgi ekleme."
+        val user=if(prior.isEmpty()) input.take(650) else "Önceki konuşma\n$prior\nYeni soru: ${input.take(650)}"
+        return "$rules\n$user"
     }
     private val role=Regex("""^(?:(?:Sağlık Dostum|Yanıt|Cevap|Asistan)\s*:\s*)+""",RegexOption.IGNORE_CASE)
     private val unsafe=Regex("recete|teshis|kesinlikle|sizde .{1,20} var|kullanin|tedaviye basla|doktorunuzum|911|999|https?")

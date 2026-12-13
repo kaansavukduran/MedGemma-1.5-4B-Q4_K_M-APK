@@ -1,1 +1,4 @@
-HAI-DEF is provided under and subject to the Health AI Developer Foundations Terms of Use found at https://developers.google.com/health-ai-developer-foundations/terms
+Qwen3.5-2B · Qwen Team, Alibaba Cloud · Apache License 2.0
+https://huggingface.co/Qwen/Qwen3.5-2B
+Unsloth GGUF Q4_K_M quantization, distributed unchanged
+https://huggingface.co/unsloth/Qwen3.5-2B-GGUF

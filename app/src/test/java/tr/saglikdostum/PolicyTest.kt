@@ -45,7 +45,7 @@ class PolicyTest {
         val tmp=File.createTempFile("sdtest",".part")
         try {
             assertThrows(IllegalArgumentException::class.java) {
-                Model.MED.copyVerified("bad data".byteInputStream(),tmp) {}
+                Model.QWEN.copyVerified("bad data".byteInputStream(),tmp) {}
             }
         } finally { tmp.delete() }
     }

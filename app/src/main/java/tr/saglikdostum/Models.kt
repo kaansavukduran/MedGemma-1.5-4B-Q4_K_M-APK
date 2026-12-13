@@ -6,7 +6,7 @@ import java.io.*
 import java.security.MessageDigest
 
 enum class Model(val file:String,val bytes:Long,val sha:String) {
-    MED("medgemma.gguf",2489894976L,"b31becdf4f39561800505514cce67681604fe449d04dd35c8c92fd7848c6d7bd"),
+    QWEN("qwen35.gguf",1280835840L,"aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223"),
     SPEECH("ggml-base.bin",147951465L,"60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe"),
     METIN("metin.onnx",78259392L,"f89d8a62c4274788105badcdbecf170a2a91a308f4cf3774beff550b85c2548c"),
     SES("ses.onnx",247289667L,"35e02cb65cf5b3007d84c0d9e21f8f1d424430521a3f8328c2e8037a5c111eea"),

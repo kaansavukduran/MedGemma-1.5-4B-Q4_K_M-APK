@@ -187,4 +187,26 @@ class ScreenTest {
         rule.onNodeWithText("Konuşma ekranını aç").performScrollTo().performClick()
         rule.runOnIdle { Assert.assertEquals(Speaker.SERDAR,Session(s.getApplication()).speaker) }
     }
+
+    @Test fun independentThinkingPreference() {
+        val s=prepared()
+        val control=rule.onNodeWithContentDescription("Düşünme")
+        val audio=rule.onNodeWithContentDescription("Sesli oku")
+        control.assertIsDisplayed().assertIsOff()
+        audio.assertIsOn()
+        rule.runOnIdle { s.draft="Sorumu düşünüyorum" }
+        control.performClick().assertIsOn()
+        audio.assertIsOn()
+        rule.runOnIdle {
+            Assert.assertTrue(Session(s.getApplication()).thinking)
+            Assert.assertEquals("Sorumu düşünüyorum",s.draft)
+            s.draft=""
+        }
+        shot("thinking")
+        rule.runOnIdle { s.mode=Mode.THINK }
+        rule.onNodeWithText("Düşünüyorum…").assertIsDisplayed()
+        rule.onNodeWithText("İptal").performClick()
+        control.assertIsOn().performClick().assertIsOff()
+        rule.runOnIdle { Assert.assertFalse(Session(s.getApplication()).thinking) }
+    }
 }

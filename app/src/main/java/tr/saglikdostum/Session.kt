@@ -89,6 +89,13 @@ class Session(private val app:Application):AndroidViewModel(app) {
     var question by mutableStateOf("")
     var answer by mutableStateOf("")
     var started by mutableLongStateOf(0L)
+    var thinking by mutableStateOf(prefs.getBoolean("thinking",false))
+        private set
+    fun toggleThinking() {
+        if(active) return
+        thinking=!thinking
+        prefs.edit().putBoolean("thinking",thinking).apply()
+    }
     var autoRead by mutableStateOf(prefs.getBoolean("autoRead",true))
         private set
     fun toggleRead() {
@@ -101,7 +108,7 @@ class Session(private val app:Application):AndroidViewModel(app) {
         begin(typed=draft.trim())
     }
     var replay by mutableStateOf(false)
-    var accepted by mutableStateOf(prefs.getBoolean("hai20241115",false))
+    var accepted by mutableStateOf(prefs.getBoolean("setupAccepted",prefs.getBoolean("hai20241115",false)))
     var hasModel by mutableStateOf(Model.entries.all { it.installed(app) })
     var setup by mutableStateOf(false)
     var notice by mutableStateOf("")
@@ -142,7 +149,7 @@ class Session(private val app:Application):AndroidViewModel(app) {
     }
     init { if(accepted && !hasModel) prepare() }
     fun accept() {
-        prefs.edit().putBoolean("hai20241115",true).apply()
+        prefs.edit().putBoolean("setupAccepted",true).apply()
         accepted=true
         prepare()
     }
@@ -162,6 +169,9 @@ class Session(private val app:Application):AndroidViewModel(app) {
                     done+=model.bytes
                 }
                 check(Model.entries.all { it.installed(app) })
+                // Only the old bundled model is obsolete. Keep encrypted chats and preferences.
+                val legacy=java.io.File(app.filesDir,"medgemma.gguf")
+                if(legacy.length()==2489894976L) legacy.delete()
                 ui.post { hasModel=true;progress=-1;notice="" }
             } catch(e:Exception) {
                 val msg=if(e is IllegalArgumentException) e.message else null
@@ -198,6 +208,7 @@ class Session(private val app:Application):AndroidViewModel(app) {
             question=typed;answer="";draft="";replay=false
         }
         notice=if(test) "Ses deneniyor…" else ""
+        val think=thinking
         val selected=speaker
         val saveChat=keep
         val chatId=thread
@@ -268,10 +279,10 @@ class Session(private val app:Application):AndroidViewModel(app) {
                             answer="";preview="";replay=false;mode=Mode.THINK
                         }
                         val answer=canned ?: run {
-                            check(Llm.load(Model.MED.path(app).path))
+                            check(Llm.load(Model.QWEN.path(app).path))
                             checkTurn()
                             var shown=""
-                            val raw=Llm.generate(Answers.prompt(question,history,sentences),48+40*sentences,threads) { text ->
+                            val raw=Llm.generate(Answers.prompt(question,history,sentences),48+40*sentences,threads,think) { text ->
                                 checkTurn()
                                 val partial=Answers.partial(text,sentences)
                                 if(partial!=shown) {

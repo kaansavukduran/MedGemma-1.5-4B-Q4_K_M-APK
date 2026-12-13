@@ -5,7 +5,7 @@ pkg='tr.saglikdostum'
 def adb(*args):
     return subprocess.check_output(['adb','shell',*map(str,args)]).decode().strip()
 
-def wait(label, seconds=60):
+def wait(label, seconds=60, checked=None):
     until=time.monotonic()+seconds
     while time.monotonic()<until:
         time.sleep(2)
@@ -19,6 +19,8 @@ def wait(label, seconds=60):
         assert not any('dosyasını seç' in t for t in labels)
         for n in sorted(nodes, key=lambda node: node.get('content-desc')!=label):
             if label in (n.get('text') or '').splitlines() or n.get('class')==label or n.get('content-desc')==label:
+                if checked is not None and n.get('checked')!=str(checked).lower():
+                    continue
                 a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds')))
                 return ((a+c)//2,(b+d)//2)
         if 'nexuslauncher' in adb('dumpsys','window','|','grep','mCurrentFocus'):
@@ -32,33 +34,38 @@ def launch():
 launch()
 adb('input','tap',*wait('Kabul et ve başla'))
 wait('Konuş',230)
-print("Beta 4 is ready, updating without removing data")
-subprocess.run(['adb','install','-r','Saglik-Dostum-0.12.0-beta.5-arm64-v8a.apk'],check=True)
-assert 'versionName=0.12.0-beta.5' in adb('dumpsys','package',pkg)
-launch()
-wait('Konuş',120)
-adb('input','tap',*wait('Sesli oku'))
+# Save a conversation before upgrading. Keep audio off during ARM translation.
+adb('input','tap',*wait('Sesli oku',checked=True))
+wait('Sesli oku',checked=False)
 adb('input','tap',*wait('android.widget.EditText'))
 adb('input','text','Kac%smg')
-point=wait('Gönder')
-adb('input','tap',*point)
-wait('İlaç veya doz konusunda güvenli bir karar veremem. Doktorunuza ya da eczacınıza danışın. Acil bir durum varsa yüz on ikiyi arayın.',90)
-print('Offline typed input and matching visible medication safety reply OK')
-wait('Konuş',120)
-adb('input','tap',*wait('Düzelt'))
-wait('Gönder')
+adb('input','tap',*wait('Gönder'))
+wait('Tekrar dinle')
+print("Beta 5 saved a turn, upgrading without uninstall",flush=True)
+subprocess.run(['adb','install','-r','Saglik-Dostum-0.13.0-beta.6-arm64-v8a.apk'],check=True)
+assert 'versionName=0.13.0-beta.6' in adb('dumpsys','package',pkg)
+launch()
+wait('Konuş',150)
+wait('Sesli oku',checked=False)
+adb('input','tap',*wait('Düşünme',checked=False))
+wait('Düşünme',checked=True)
 adb('am','force-stop',pkg)
 launch()
-wait('Konuş')
+wait('Düşünme',checked=True)
+wait('Sesli oku',checked=False)
 adb('input','tap',*wait('Geçmiş'))
 adb('input','tap',*wait('Kac mg'))
 wait('Tekrar dinle')
-print("Reopened offline conversation after force stop",flush=True)
-point=wait('Konuş')
-adb('input','swipe',*point,*point,1100)
-adb('input','tap',*wait('Sesi dene'))
-wait('Doğal ses denemesi bitti.',250)
+print("Previous chat and both switches retained after restart",flush=True)
+adb('input','tap',*wait('Düşünme',checked=True))
+wait('Düşünme',checked=False)
+adb('input','tap',*wait('Düzelt'))
+wait('Gönder')
+adb('input','tap',*wait('Gönder'))
+wait('İlaç veya doz konusunda güvenli bir karar veremem. Doktorunuza ya da eczacınıza danışın. Acil bir durum varsa yüz on ikiyi arayın.',90)
+wait('Tekrar dinle')
 adb('am','force-stop',pkg)
 launch()
-wait('Konuş')
-print('Upgrade, offline text, editing, history, Seslen and cold restart OK')
+wait('Düşünme',checked=False)
+wait('Sesli oku',checked=False)
+print('Offline upgrade, old history, independent switches, safety reply and cold restart OK')

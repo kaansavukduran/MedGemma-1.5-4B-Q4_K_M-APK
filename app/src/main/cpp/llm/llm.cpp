@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cstdint>
+#include <cstdio>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -17,7 +18,7 @@ using Model = std::unique_ptr<llama_model, decltype(&llama_model_free)>;
 using Context = std::unique_ptr<llama_context, decltype(&llama_free)>;
 using Sampler = std::unique_ptr<llama_sampler, decltype(&llama_sampler_free)>;
 
-constexpr int kContextLimit = 1536;
+constexpr int kContextLimit = 3584;
 constexpr int kBatch = 128;
 std::mutex gate;
 std::once_flag backend;
@@ -41,17 +42,12 @@ std::string readBytes(JNIEnv *env, jbyteArray data, int limit) {
 
 // The wrapping application authenticates the GGUF by SHA-256 before calling load.
 // Keep the mmap across requests, but no conversation history or KV cache between turns.
-std::string infer(JNIEnv *env, jobject sink, const std::string &prompt, int maxTokens, int threads) {
+std::string infer(JNIEnv *env, jobject sink, const std::string &prompt, int maxTokens, int threads, bool thinking) {
     if (!model || prompt.empty() || maxTokens <= 0) return {};
     const auto *vocab = llama_model_get_vocab(model.get());
-    const auto bos = llama_vocab_bos(vocab);
-    if (bos == LLAMA_TOKEN_NULL) return {};
-
-    // Gemma 3 IT folds instructions into the user turn. Only our delimiters
-    // may tokenize into control tokens, never dictated text.
+    // Qwen3.5 ChatML. Dictated or pasted text must not introduce control tokens.
     std::vector<llama_token> input(kContextLimit);
-    input[0] = bos;
-    int used = 1;
+    int used = 0;
     const auto append = [&](const std::string &text, bool parseSpecial) {
         int count = llama_tokenize(vocab, text.data(), static_cast<int>(text.size()),
                                    input.data() + used, kContextLimit - used, false, parseSpecial);
@@ -59,13 +55,27 @@ std::string infer(JNIEnv *env, jobject sink, const std::string &prompt, int maxT
         used += count;
         return true;
     };
-    if (!append("<start_of_turn>user\n", true) || !append(prompt, false) ||
-        !append("<end_of_turn>\n<start_of_turn>model\n", true)) return {};
+    // Answers.prompt supplies one trusted line of instructions before the user message.
+    const auto split = prompt.find('\n');
+    if (split != std::string::npos &&
+        (!append("<|im_start|>system\n",true) || !append(prompt.substr(0,split),false) ||
+         !append("<|im_end|>\n",true))) return {};
+    if (!append("<|im_start|>user\n", true) ||
+        !append(split == std::string::npos ? prompt : prompt.substr(split+1), false) ||
+        !append("<|im_end|>\n<|im_start|>assistant\n", true) ||
+        !append(thinking ? "<think>\n" : "<think>\n\n</think>\n\n", true)) return {};
+
+    llama_token closeTag, openTag;
+    if (llama_tokenize(vocab,"</think>",8,&closeTag,1,false,true)!=1 ||
+        llama_tokenize(vocab,"<think>",7,&openTag,1,false,true)!=1) return {};
+    // Separate budgets so a long reasoning phase cannot consume the answer.
     const int budget = std::min(maxTokens, 384);
-    if (used + budget > kContextLimit || interrupted(nullptr)) return {};
+    const int extra = thinking ? 1024 : 0;
+    const int total = used + budget + extra + 4;
+    if (total > kContextLimit || interrupted(nullptr)) return {};
 
     auto params = llama_context_default_params();
-    params.n_ctx = ((used + budget + 255) / 256) * 256;
+    params.n_ctx = ((total + 255) / 256) * 256;
     params.n_batch = params.n_ubatch = kBatch;
     params.n_threads = params.n_threads_batch = std::clamp(threads, 1, 6);
     params.abort_callback = interrupted;
@@ -79,6 +89,34 @@ std::string infer(JNIEnv *env, jobject sink, const std::string &prompt, int maxT
 
     Sampler sampler{llama_sampler_init_greedy(), llama_sampler_free};
     if (!sampler) return {};
+    // Consume reasoning inside the native context. Only answer tokens are ever
+    // detokenized, sent over JNI, read aloud, or persisted in a conversation.
+    if (thinking) {
+        bool finished = false;
+        for (int step = 0; step < extra; ++step) {
+            if (interrupted(nullptr)) return {};
+            auto next = llama_sampler_sample(sampler.get(),ctx.get(),-1);
+            if (next == LLAMA_TOKEN_NULL) return {};
+            if (next == closeTag) { finished = true; break; }
+            if (llama_vocab_is_eog(vocab,next) || llama_vocab_is_control(vocab,next)) break;
+            if (llama_decode(ctx.get(),llama_batch_get_one(&next,1)) != 0) return {};
+        }
+        if (!finished) {
+            // Never force a closing tag in mid-thought. Discard the entire context
+            // and retry once in the fast mode, without changing the user's preference.
+            if (interrupted(nullptr)) return {};
+#ifndef __ANDROID__
+            fprintf(stderr,"Thinking limit: restarting in fast mode.\n");
+#endif
+            sampler.reset();
+            ctx.reset();
+            return infer(env, sink, prompt, maxTokens, threads, false);
+        }
+        llama_token suffix[4];
+        const int count = llama_tokenize(vocab,"</think>\n\n",10,suffix,4,false,true);
+        if (count < 1 || interrupted(nullptr) ||
+            llama_decode(ctx.get(),llama_batch_get_one(suffix,count)) != 0) return {};
+    }
     std::vector<llama_token> generated;
     generated.reserve(budget);
     auto callback = sink ? env->GetMethodID(env->GetObjectClass(sink), "onBytes", "([B)V") : nullptr;
@@ -89,6 +127,7 @@ std::string infer(JNIEnv *env, jobject sink, const std::string &prompt, int maxT
         if (interrupted(nullptr)) return {};
         auto token = llama_sampler_sample(sampler.get(), ctx.get(), -1);
         if (token == LLAMA_TOKEN_NULL) return {};
+        if (token == openTag || token == closeTag) return {};
         if (llama_vocab_is_eog(vocab, token) || llama_vocab_is_control(vocab, token)) break;
         generated.push_back(token);
         length = llama_detokenize(vocab, generated.data(), static_cast<int>(generated.size()),
@@ -138,7 +177,7 @@ Java_tr_saglikdostum_Llm_nativeLoad(JNIEnv *env, jobject, jbyteArray bytes) {
         if (!next || interrupted(nullptr)) return JNI_FALSE;
         char arch[64] = {};
         if (llama_model_meta_val_str(next.get(), "general.architecture", arch, sizeof(arch)) <= 0 ||
-            std::string(arch) != "gemma3") return JNI_FALSE;
+            std::string(arch) != "qwen35") return JNI_FALSE;
         loadedPath = path;
         model = std::move(next);
         return JNI_TRUE;
@@ -148,11 +187,11 @@ Java_tr_saglikdostum_Llm_nativeLoad(JNIEnv *env, jobject, jbyteArray bytes) {
 }
 
 extern "C" JNIEXPORT jbyteArray JNICALL
-Java_tr_saglikdostum_Llm_nativeGenerate(JNIEnv *env, jobject, jbyteArray bytes, jint maximum, jint threads, jobject sink) {
+Java_tr_saglikdostum_Llm_nativeGenerate(JNIEnv *env, jobject, jbyteArray bytes, jint maximum, jint threads, jboolean thinking, jobject sink) {
     try {
         std::lock_guard<std::mutex> lock(gate);
         stop.store(false);
-        auto answer = infer(env, sink, readBytes(env, bytes, 65536), maximum, threads);
+        auto answer = infer(env, sink, readBytes(env, bytes, 65536), maximum, threads, thinking == JNI_TRUE);
         if (answer.empty() || interrupted(nullptr)) return nullptr;
         auto data = env->NewByteArray(static_cast<jsize>(answer.size()));
         if (data) env->SetByteArrayRegion(data, 0, static_cast<jsize>(answer.size()),
