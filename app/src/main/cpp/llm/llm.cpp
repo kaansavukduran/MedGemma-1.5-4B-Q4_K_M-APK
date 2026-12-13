@@ -18,7 +18,7 @@ using Model = std::unique_ptr<llama_model, decltype(&llama_model_free)>;
 using Context = std::unique_ptr<llama_context, decltype(&llama_free)>;
 using Sampler = std::unique_ptr<llama_sampler, decltype(&llama_sampler_free)>;
 
-constexpr int kContextLimit = 3584;
+constexpr int maxPromptBytes = 262144;
 constexpr int kBatch = 128;
 std::mutex gate;
 std::once_flag backend;
@@ -44,7 +44,9 @@ std::string readBytes(JNIEnv *env, jbyteArray data, int limit) {
 // The wrapping application authenticates the GGUF by SHA-256 before calling load.
 // Keep the mmap across requests, but no conversation history or KV cache between turns.
 std::string infer(JNIEnv *env, jobject sink, const std::string &prompt, int maxTokens, int threads, bool thinking,
-                  jbyteArray rgb, int width, int height, const std::string &projector) {
+                  jobjectArray rgb, jintArray dimensions, const std::string &projector, int context, float temperature) {
+    if (context != 8192 && context != 16384) return {};
+    const int kContextLimit = context;
     if (!model || prompt.empty() || maxTokens <= 0) return {};
     const auto *vocab = llama_model_get_vocab(model.get());
     if (gemma) thinking = false;
@@ -70,8 +72,11 @@ std::string infer(JNIEnv *env, jobject sink, const std::string &prompt, int maxT
     std::unique_ptr<mtmd_context, decltype(&mtmd_free)> vision(nullptr, mtmd_free);
     std::unique_ptr<mtmd_input_chunks, decltype(&mtmd_input_chunks_free)> chunks(nullptr, mtmd_input_chunks_free);
     if (rgb) {
-        if (width < 1 || height < 1 || width > 768 || height > 768 ||
-            env->GetArrayLength(rgb) != width*height*3 || projector.empty()) return {};
+        const int count=env->GetArrayLength(rgb);
+        if (count<1 || count>4 || !dimensions || env->GetArrayLength(dimensions)!=2*count || projector.empty()) return {};
+        jint sizes[8];
+        env->GetIntArrayRegion(dimensions,0,2*count,sizes);
+        if (env->ExceptionCheck()) return {};
         auto config = mtmd_context_params_default();
         config.use_gpu = config.print_timings = config.warmup = false;
         config.n_threads = std::clamp(threads, 1, 6);
@@ -79,19 +84,33 @@ std::string infer(JNIEnv *env, jobject sink, const std::string &prompt, int maxT
         config.image_max_tokens = 384;
         vision.reset(mtmd_init_from_file(projector.c_str(), model.get(), config));
         if (!vision || !mtmd_support_vision(vision.get()) || interrupted(nullptr)) return {};
-        std::vector<unsigned char> pixels(width*height*3);
-        env->GetByteArrayRegion(rgb,0,pixels.size(),reinterpret_cast<jbyte *>(pixels.data()));
-        if (env->ExceptionCheck()) return {};
-        std::unique_ptr<mtmd_bitmap, decltype(&mtmd_bitmap_free)> bitmap(
-            mtmd_bitmap_init(width,height,pixels.data()),mtmd_bitmap_free);
-        const auto *image = bitmap.get();
+        using Bitmap=std::unique_ptr<mtmd_bitmap, decltype(&mtmd_bitmap_free)>;
+        std::vector<Bitmap> bitmaps;
+        std::vector<const mtmd_bitmap *> images;
+        std::string markers;
+        for (int n=0; n<count; ++n) {
+            const int width=sizes[n*2], height=sizes[n*2+1];
+            if(width<1 || height<1 || width>768 || height>768 || interrupted(nullptr)) return {};
+            auto data=static_cast<jbyteArray>(env->GetObjectArrayElement(rgb,n));
+            if (!data || env->GetArrayLength(data)!=width*height*3) return {};
+            std::vector<unsigned char> pixels(width*height*3);
+            env->GetByteArrayRegion(data,0,pixels.size(),reinterpret_cast<jbyte *>(pixels.data()));
+            env->DeleteLocalRef(data);
+            if (env->ExceptionCheck()) return {};
+            bitmaps.emplace_back(mtmd_bitmap_init(width,height,pixels.data()),mtmd_bitmap_free);
+            if(!bitmaps.back()) return {};
+            images.push_back(bitmaps.back().get());
+            if(count>1) markers+="Görsel "+std::to_string(n+1)+": ";
+            markers+=mtmd_default_marker();
+            markers+="\n";
+        }
         chunks.reset(mtmd_input_chunks_init());
         // mtmd parses all special tokens together. Escape user and history delimiters.
         auto safe = user;
         std::replace(safe.begin(),safe.end(),'<',' ');
-        const auto content = prefix + mtmd_default_marker() + "\n" + safe + suffix;
+        const auto content = prefix + markers + safe + suffix;
         mtmd_input_text text{content.c_str(),gemma,true};
-        if (!image || !chunks || mtmd_tokenize(vision.get(),chunks.get(),&text,&image,1)) return {};
+        if (!chunks || mtmd_tokenize(vision.get(),chunks.get(),&text,images.data(),images.size())) return {};
         used = static_cast<int>(mtmd_helper_get_n_tokens(chunks.get()));
     } else {
         if (gemma) {
@@ -106,7 +125,7 @@ std::string infer(JNIEnv *env, jobject sink, const std::string &prompt, int maxT
     if (!gemma && (llama_tokenize(vocab,"</think>",8,&closeTag,1,false,true)!=1 ||
         llama_tokenize(vocab,"<think>",7,&openTag,1,false,true)!=1)) return {};
     // Separate budgets so a long reasoning phase cannot consume the answer.
-    const int budget = std::min(maxTokens, 384);
+    const int budget = std::min(maxTokens, 2048);
     const int extra = thinking ? 128 : 0;
     const int total = used + budget + extra + 96;
     if (total > kContextLimit || interrupted(nullptr)) return {};
@@ -130,7 +149,16 @@ std::string infer(JNIEnv *env, jobject sink, const std::string &prompt, int maxT
         if (interrupted(nullptr) || llama_decode(ctx.get(), batch) != 0) return {};
     }
 
-    Sampler sampler{llama_sampler_init_greedy(), llama_sampler_free};
+    Sampler sampler{llama_sampler_chain_init(llama_sampler_chain_default_params()), llama_sampler_free};
+    if (!sampler) return {};
+    if (temperature > 0.0f) {
+        llama_sampler_chain_add(sampler.get(),llama_sampler_init_top_k(40));
+        llama_sampler_chain_add(sampler.get(),llama_sampler_init_top_p(0.92f,1));
+        llama_sampler_chain_add(sampler.get(),llama_sampler_init_temp(std::min(temperature,1.2f)));
+        llama_sampler_chain_add(sampler.get(),llama_sampler_init_dist(LLAMA_DEFAULT_SEED));
+    } else {
+        llama_sampler_chain_add(sampler.get(),llama_sampler_init_greedy());
+    }
     if (!sampler) return {};
     // Consume reasoning inside the native context. Only answer tokens are ever
     // detokenized, sent over JNI, read aloud, or persisted in a conversation.
@@ -160,7 +188,7 @@ std::string infer(JNIEnv *env, jobject sink, const std::string &prompt, int maxT
     generated.reserve(budget);
     auto callback = sink ? env->GetMethodID(env->GetObjectClass(sink), "onBytes", "([B)Z") : nullptr;
     if (sink && !callback) return {};
-    std::string result(32768, '\0');
+    std::string result(65536, '\0');
     int length = 0;
     for (int n = 0; n < budget; ++n) {
         if (interrupted(nullptr)) return {};
@@ -172,6 +200,7 @@ std::string infer(JNIEnv *env, jobject sink, const std::string &prompt, int maxT
         length = llama_detokenize(vocab, generated.data(), static_cast<int>(generated.size()),
                                    result.data(), static_cast<int>(result.size()), true, false);
         if (length < 0) return {};
+        if (length >= 20000) break;
         if (callback && length && !interrupted(nullptr)) {
             auto bytes = env->NewByteArray(length);
             if (!bytes) return {};
@@ -228,14 +257,26 @@ Java_tr_saglikdostum_Llm_nativeLoad(JNIEnv *env, jobject, jbyteArray bytes) {
     }
 }
 
+extern "C" JNIEXPORT jint JNICALL
+Java_tr_saglikdostum_Llm_nativeCount(JNIEnv *env, jobject, jbyteArray bytes) {
+    try {
+        std::lock_guard<std::mutex> lock(gate);
+        const auto input=readBytes(env,bytes,maxPromptBytes);
+        if (!model || input.empty()) return -1;
+        const auto n=llama_tokenize(llama_model_get_vocab(model.get()),input.data(),
+            static_cast<int>(input.size()),nullptr,0,false,false);
+        return n<0 ? -n : n;
+    } catch (...) { return -1; }
+}
+
 extern "C" JNIEXPORT jbyteArray JNICALL
 Java_tr_saglikdostum_Llm_nativeGenerate(JNIEnv *env, jobject, jbyteArray bytes, jint maximum, jint threads, jboolean thinking, jobject sink,
-                                        jbyteArray rgb, jint width, jint height, jbyteArray projector) {
+                                        jobjectArray rgb, jintArray dimensions, jbyteArray projector, jint context, jfloat temperature) {
     try {
         std::lock_guard<std::mutex> lock(gate);
         stop.store(false);
-        auto answer = infer(env, sink, readBytes(env, bytes, 65536), maximum, threads, thinking == JNI_TRUE,
-                            rgb, width, height, readBytes(env,projector,4096));
+        auto answer = infer(env, sink, readBytes(env, bytes, maxPromptBytes), maximum, threads, thinking == JNI_TRUE,
+                            rgb, dimensions, readBytes(env,projector,4096), context, temperature);
         if (answer.empty() || interrupted(nullptr)) return nullptr;
         auto data = env->NewByteArray(static_cast<jsize>(answer.size()));
         if (data) env->SetByteArrayRegion(data, 0, static_cast<jsize>(answer.size()),

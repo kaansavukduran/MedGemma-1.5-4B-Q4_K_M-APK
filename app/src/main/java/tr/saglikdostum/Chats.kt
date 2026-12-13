@@ -76,3 +76,29 @@ internal class Chats(private val dir:File, key:()->SecretKey=::deviceKey) {
     }
     fun clear() { check(!dir.exists() || dir.deleteRecursively()) }
 }
+
+// Explicit, user-edited preference. Never store a silently inferred profile.
+internal class Memory(private val file:File,key:()->SecretKey=::deviceKey) {
+    private val secret by lazy(key)
+    private fun cipher(mode:Int,iv:ByteArray?=null)=Cipher.getInstance("AES/GCM/NoPadding").apply {
+        if(iv==null) init(mode,secret) else init(mode,secret,GCMParameterSpec(128,iv,0,12))
+        updateAAD("assistant-note-v1".toByteArray())
+    }
+    fun load():String {
+        if(!file.exists()) return ""
+        val data=file.readBytes()
+        val plain=cipher(Cipher.DECRYPT_MODE,data).doFinal(data,12,data.size-12)
+        return try { plain.decodeToString() } finally { plain.fill(0) }
+    }
+    fun save(note:String) {
+        require(note.length<=800)
+        if(note.isBlank()) { check(!file.exists() || file.delete());return }
+        val temp=File(file.parentFile,file.name+".pending")
+        try {
+            val c=cipher(Cipher.ENCRYPT_MODE)
+            check(c.iv.size==12)
+            temp.outputStream().use { it.write(c.iv);it.write(c.doFinal(note.toByteArray()));it.fd.sync() }
+            check(temp.renameTo(file))
+        } finally { temp.delete() }
+    }
+}

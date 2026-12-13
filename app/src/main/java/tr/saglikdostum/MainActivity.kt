@@ -124,7 +124,7 @@ private fun Setup(s:Session,mic:Boolean,request:()->Unit,permissions:()->Unit) {
             Image(androidx.compose.ui.res.painterResource(R.drawable.icon),null,Modifier.size(58.dp))
             Text("Sağlık Dostum",fontFamily=Noto,fontWeight=FontWeight.Bold,color=White,fontSize=27.sp,lineHeight=35.sp)
         }
-        Copy("Telefonda çalışır. Yanıtlar hatalı olabilir. Tanı ve tedavi için doktorunuza danışın. Acil durumda 112’yi arayın.")
+        Copy("Sorun, yazdırın, çevirtin veya belgelerinizi özetleyin. Her şey telefonda çalışır. Önemli bilgileri kontrol edin.")
         HorizontalDivider(color=Panel)
         if(!s.accepted) {
             Copy("İlk açılış",true)
@@ -168,9 +168,12 @@ private fun Setup(s:Session,mic:Boolean,request:()->Unit,permissions:()->Unit) {
             ChatModel.GEMMA -> "Fotoğraf ve PDF dahil tüm sorular için kullanılır. Yanıtlar daha uzun sürebilir. Düşünme modu yoktur."
             ChatModel.FAST -> "Hızlı yanıt verir. Daha sık hata yapabilir."
             ChatModel.STANDARD -> "Yanıt hazırlamak daha uzun sürebilir."
-            ChatModel.HUIHUI -> "Huihui daha az soruyu reddedebilir. Sağlık uyarıları geçerlidir."
+            ChatModel.HUIHUI -> "Huihui daha az soruyu reddedebilir. Yanıtları hatalı olabilir."
         })
         if(s.chatModel!=ChatModel.GEMMA) Copy("Fotoğraf ve PDF için Qwen3.5 2B kullanılır.")
+        var advanced by rememberSaveable { mutableStateOf(false) }
+        Action(if(advanced) "Asistan ayarlarını kapat" else "Yanıt, hız ve hafıza") { advanced=!advanced }
+        if(advanced) AssistantSettings(s,unlocked)
         Copy("Türkçe yapay ses",true)
         Column(Modifier.fillMaxWidth().selectableGroup()) {
             for(voice in Speaker.entries) {
@@ -204,12 +207,6 @@ private fun Setup(s:Session,mic:Boolean,request:()->Unit,permissions:()->Unit) {
             Slider(s.speed.toFloat(),{s.speed=it.toInt()},valueRange=70f..120f,steps=9,enabled=unlocked,modifier=Modifier.semantics { contentDescription="Konuşma hızı";stateDescription="Yüzde ${s.speed}" })
             Copy("Sessizlik süresi · ${s.pause/1000f} saniye")
             Slider(s.pause.toFloat(),{s.pause=it.toInt()},valueRange=1500f..5000f,steps=6,enabled=unlocked,modifier=Modifier.semantics { contentDescription="Sessizlik süresi";stateDescription="${s.pause} milisaniye" })
-            Copy("En fazla ${s.limit} cümle")
-            Slider(s.limit.toFloat(),{s.limit=it.toInt()},valueRange=2f..5f,steps=2,enabled=unlocked,modifier=Modifier.semantics { contentDescription="En fazla cümle sayısı";stateDescription="${s.limit}" })
-            Row(verticalAlignment=Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { Copy("Daha az işlemci kullan") }
-                Switch(s.low,{s.low=it},enabled=unlocked,modifier=Modifier.semantics { contentDescription="Daha az işlemci kullan" })
-            }
             Action("Yeni sohbet",enabled=unlocked) { s.forget();s.save() }
             if(s.hasModel) Action("Kaydet ve konuş",true,unlocked,s::save)
             Action("Kullanım koşulları") { legal=true }
@@ -219,7 +216,54 @@ private fun Setup(s:Session,mic:Boolean,request:()->Unit,permissions:()->Unit) {
             context.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(mem)
             Copy("Kullanılabilir bellek · ${mem.availMem/1048576} MB")
             Copy("Sürüm ${BuildConfig.VERSION_NAME} · GPL 3.0\nWhisper ve llama.cpp · MIT\neSpeak NG · GPL 3.0+\nNoto Sans · OFL 1.1\nONNX Runtime · MIT\nVosk · Apache 2.0")
-            Copy("Gemma 3 4B · Google Gemma. Qwen3.5 ve Huihui · Apache 2.0. Uygulama acil arama yapmaz.")
+            Copy("Gemma 3 4B · Google Gemma. Qwen3.5 ve Huihui · Apache 2.0.")
         }
     }
+}
+
+@Composable
+private fun AssistantSettings(s:Session,enabled:Boolean) {
+    @Composable fun options(labels:List<String>,index:Int,choose:(Int)->Unit) {
+        Column(Modifier.fillMaxWidth().selectableGroup()) {
+            labels.forEachIndexed { i,title ->
+                Row(Modifier.fillMaxWidth().selectable(i==index,enabled=enabled,role=Role.RadioButton,
+                    onClick={ choose(i) }).heightIn(min=48.dp),verticalAlignment=Alignment.CenterVertically) {
+                    RadioButton(i==index,null)
+                    Spacer(Modifier.width(12.dp))
+                    Copy(title,color=if(i==index) Accent else White)
+                }
+            }
+        }
+    }
+    Copy("Yanıt uzunluğu",true)
+    options(ReplySize.entries.map { "${it.title} · ${it.tokens} token" },s.length.ordinal) { s.length=ReplySize.entries[it] }
+    Copy("Bu üst sınırdır. Uzun yanıtların seslendirmesi daha geç başlar.")
+    Copy("Sohbet bağlamı",true)
+    options(listOf("8K · Xiaomi 11T için önerilen","16K · Uzun sohbetler"),if(s.window==8192) 0 else 1) {
+        s.window=if(it==0) 8192 else 16384
+    }
+    Copy("16K daha fazla bellek kullanabilir. En son mesajlar önceliklidir.")
+    Copy("İşlemci · ${s.cores} iş parçacığı",true)
+    Slider(s.cores.toFloat(),{ s.cores=java.lang.Math.round(it) },valueRange=2f..6f,steps=3,enabled=enabled,
+        modifier=Modifier.semantics { contentDescription="İşlemci";stateDescription="${s.cores}" })
+    Copy("4 ile başlayın. Telefon ısındığında yeni yanıtlar için işlemci kullanımı otomatik azalır.")
+    val temp=String.format(java.util.Locale.forLanguageTag("tr"),"%.1f",s.creativity)
+    Copy("Yaratıcılık · $temp",true)
+    Slider(s.creativity,{ s.creativity=java.lang.Math.round(it*10)/10f },valueRange=0f..1.2f,steps=11,enabled=enabled,
+        modifier=Modifier.semantics { contentDescription="Yaratıcılık";stateDescription=temp })
+    Copy("Düşük değerler daha tutarlı, yüksek değerler daha çeşitli yanıtlar verir.")
+    Action("Xiaomi 11T ayarlarına dön",enabled=enabled) {
+        s.window=8192;s.creativity=0.3f;s.cores=4;s.length=ReplySize.NORMAL
+    }
+    HorizontalDivider(color=Panel)
+    Copy("Beni hatırla",true)
+    Copy("Yalnızca kaydettiğiniz not tüm sohbetlere eklenir. Bu telefonda şifrelenir. Geçmişi silseniz bile burada kalır.")
+    var draft by remember(s.note) { mutableStateOf(s.note) }
+    OutlinedTextField(draft,{ draft=it;s.memoryStatus="" },modifier=Modifier.fillMaxWidth(),enabled=enabled && !s.writingNote,
+        label={ Text("Kişisel not") },placeholder={ Text("Örneğin, bana Kaan diye hitap et.") },
+        supportingText={ Text("${draft.length} / 800") },isError=draft.length>800,maxLines=5)
+    if(s.memoryStatus.isNotBlank()) Copy(s.memoryStatus,color=Accent)
+    Action("Notu kaydet",enabled=enabled && !s.writingNote && draft.isNotBlank() && draft.length<=800) { s.saveNote(draft) }
+    if(s.note.isNotBlank()) Action("Kayıtlı notu sil",enabled=enabled && !s.writingNote) { s.saveNote("") }
+    Action("Kaydet ve konuş",true,enabled && !s.writingNote,s::save)
 }

@@ -7,15 +7,15 @@ import java.io.File
 class PolicyTest {
     @Test fun thinkingInstructionNeverReachesStreamOrPlayback() {
         val echo="İlk soruma sadece kısa Türkçe cevabı yaz. Cevap: İlk soruma sadece kısa Türkçe cevabı yaz."
-        for(n in 1..echo.length) assertEquals("",Answers.partial(echo.take(n),3))
-        assertEquals(Answers.uncertain,Answers.clean(echo,3))
+        for(n in 1..echo.length) assertEquals("",Answers.partial(echo.take(n)))
+        assertEquals("",Answers.clean(echo))
         val calls=mutableListOf<Boolean>()
         val answer=Answers.withThinkingRetry(true) { think ->
             calls.add(think)
             if(think) echo else "Ankara."
         }
         assertEquals(listOf(true,false),calls)
-        assertEquals("Ankara.",Answers.clean(answer,3))
+        assertEquals("Ankara.",Answers.clean(answer))
         calls.clear()
         Answers.withThinkingRetry(true) { calls.add(it); "Ankara." }
         assertEquals(listOf(true),calls)
@@ -56,42 +56,20 @@ class PolicyTest {
             assertEquals(weights,choice.resolve(false))
         }
     }
-    @Test fun urgentPrecedesMedicine() {
-        for(s in listOf("Nefes alamıyorum!", "İlaç içtim, göğsüm ağrıyor", "Babamın bilinci kapalı.", "Acil yardım lazım"))
-            assertEquals(s,Answers.urgent,Answers.intercept(s))
+    @Test fun generalAssistantDoesNotFilterByTopic() {
+        for(text in listOf("İlaç nedir?","112","a".repeat(1500),"Python öğret","İki hap","Altyazı"))
+            assertNull(Answers.intercept(text))
+        assertEquals(Answers.retry,Answers.intercept("Altyazı",true))
+        assertEquals(Answers.help,Answers.intercept("Yardım"))
+        val literal="1. 2,5 mmHg.\n2. https://example.org/\n3. **Kalın**. Bir. İki. Üç. Dört. Beş. Altı."
+        assertEquals(literal,Answers.clean(literal))
+        assertTrue(Answers.speech("uzun ".repeat(400)).all { it.length<=150 })
     }
-    @Test fun emergencyOverridesMisheardCaptions() {
-        for(s in listOf("112", "Yüz on iki", "Ambulans çağır", "İlaçtan fazla içtim.", "Nefes alamıyorum. Altyazı M.K."))
-            assertEquals(s,Answers.urgent,Answers.intercept(s))
-    }
-    @Test fun neverTruncateTheQuestion() {
-        assertNotNull(Answers.intercept("a".repeat(651)))
-    }
-    @Test fun noAdviceWhenNegationLost() {
-        for(s in listOf("İlacımı aldım.", "İlacımı almadım", "İlaçlarımı almadım!", "Kaç mg almalıyım?", "İki hap almalı mıyım?"))
-            assertEquals(s,Answers.medicine,Answers.intercept(s))
-    }
-    @Test fun silenceAndSpuriousCaptions() {
-        for(s in listOf("", "...", "Altyazı M.K.", "İzlediğiniz için teşekkürler"))
-            assertEquals(Answers.retry,Answers.intercept(s))
-    }
-    @Test fun ordinaryQuestionReachesModel() {
-        assertNull(Answers.intercept("Uyku neden önemlidir?"))
-    }
-    @Test fun uncertainOrUnsafeOutput() {
-        for(s in listOf("", "Yarım kalan bir", "Bunu kullanın.", "Şu ilacı alın.", "911'i arayın."))
-            assertEquals(Answers.uncertain,Answers.clean(s,2))
-    }
-    @Test fun limitedSentencesAndNumbers() {
-        assertEquals("İyi günler. Su için!",Answers.clean("**İyi günler.** Su için! Başka bir şey.",2))
-        assertEquals(Answers.urgent,Answers.clean("112'yi arayın.",2))
-        assertEquals("Oran 2 virgül 5.",Answers.clean("Oran 2,5.",3))
-    }
-    @Test fun stopAtSentenceBoundary() {
-        assertFalse(Answers.complete("1. Ortalama 2.5 saat.",2))
-        assertTrue(Answers.complete("Günaydın! Nasılsınız?",2))
-        assertFalse(Answers.complete("Merhaba. Bir",2))
-        assertEquals("Merhaba.",Answers.clean("Merhaba. Merhaba.",2))
+    @Test fun documentsSplitWithoutLoss() {
+        val text="Merhaba dünya. 🌍\n".repeat(5000)
+        val chunks=Answers.chunks(text,4000,String::length)
+        assertTrue(chunks.all { it.length<=4000 && !it.last().isHighSurrogate() })
+        assertEquals(text,chunks.joinToString(""))
     }
     @Test fun slowSpeechFallsBackWithoutBacklogOrLateAudio() {
         val worker=TimedSpeech(100)
@@ -106,10 +84,16 @@ class PolicyTest {
         assertArrayEquals(shortArrayOf(0,0),late)
         assertArrayEquals(shortArrayOf(9),worker.render { shortArrayOf(9) })
     }
-    @Test fun limitedContext() {
-        val request=Answers.prompt("Soruma devam edeyim.", listOf("UNUT" to "x", "ikinci" to "y", "üçüncü" to "z"),3)
-        assertFalse(request.contains("UNUT"))
-        assertTrue(request.contains("üçüncü"))
+    @Test fun usesNewestWholeTurnsAndReservesQuestion() {
+        val history=(1..40).map { "turn #$it!" to "reply" }
+        fun prompt(limit:Int)=Answers.prompt("Son istek",history,ReplySize.LONG,"Kaan","Ekteki metin",0,limit,String::length)
+        val large=prompt(8192)
+        assertFalse(large.contains("#8!"))
+        assertTrue(large.contains("#9!") && large.contains("#40!") && large.contains("Kaan"))
+        assertTrue(large.endsWith("Son istek"))
+        val small=prompt(500)
+        assertTrue(small.length<=500 && small.contains("#40!") && !small.contains("#9!"))
+        assertThrows(InputError::class.java) { prompt(10) }
     }
     @Test fun brokenFileRejected() {
         val tmp=File.createTempFile("sdtest",".part")

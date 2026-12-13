@@ -76,8 +76,7 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
         question=recent.question;answer=recent.answer;replay=true
         executor.execute {
             clearPcm();last=recent.answer;history.clear()
-            chat.turns.filter { Answers.intercept(it.question)==null && it.answer!=Answers.uncertain }
-                .takeLast(2).forEach { history.addLast(it.question to it.answer) }
+            chat.turns.takeLast(32).forEach { history.addLast(it.question to it.answer) }
         }
     }
     fun remove(chat:Chat?) {
@@ -133,18 +132,38 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
         attachment=null
         notice=""
     }
-    fun attach(uri:android.net.Uri?,page:Int=0,camera:Boolean=false) {
+    fun allPages(enabled:Boolean) { if(!active) attachment=attachment?.pages(enabled) }
+    fun drop(index:Int) {
+        if(active) return
+        val photos=attachment?.pictures.orEmpty().filterIndexed { i,_ -> i!=index }
+        attachment=if(photos.isEmpty()) null else Attachment(photos.first(),pictures=photos)
+    }
+    fun photos(uris:List<android.net.Uri>) { attach(uris.firstOrNull(),more=uris.drop(1)) }
+    fun attach(uri:android.net.Uri?,page:Int=0,camera:Boolean=false,more:List<android.net.Uri> = emptyList()) {
         picking=false
         if(uri==null) {
             if(camera) Attachments.capture(app).delete()
             return
         }
         val request=++id
+        val old=attachment
         reading=true
         notice=""
         executor.execute {
-            var error="Dosya açılamadı. Fotoğraf, şifresiz PDF veya UTF-8 TXT seçin."
-            val item=try { Attachments.read(app,uri,page) }
+            var error="Dosya açılamadı. Fotoğraf, şifresiz PDF, TXT, DOCX ya da XLSX seçin."
+            val item=try {
+                val first=Attachments.read(app,uri,page)
+                when {
+                    first.pdf!=null && old?.pdf==uri -> first.pages(old.allPages)
+                    first.pdf!=null || first.picture==null -> first
+                    else -> {
+                        val photos=old?.takeIf { it.pdf==null }?.pictures.orEmpty()+first.picture
+                        if(photos.size+more.size>4) throw AttachmentError("En fazla 4 fotoğraf ekleyebilirsiniz.")
+                        val all=photos+more.map { checkNotNull(Attachments.read(app,it).picture) }
+                        Attachment(all.first(),pictures=all)
+                    }
+                }
+            }
                 catch(e:AttachmentError) { error=e.reason;null }
                 catch(_:Exception) { null }
                 catch(_:OutOfMemoryError) { error="Bellek yetmedi. Daha küçük bir görsel seçin.";null }
@@ -158,7 +177,7 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
         }
     }
     fun send() {
-        if(draft.length>650 || active) return
+        if(draft.length>6000 || active) return
         val input=draft.trim().ifEmpty { attachment?.suggestion ?: return }
         begin(typed=input)
     }
@@ -170,7 +189,36 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
     var progress by mutableIntStateOf(-1)
     var speed by mutableIntStateOf(prefs.getInt("speed",90))
     var pause by mutableIntStateOf(prefs.getInt("pause",2500))
-    var limit by mutableIntStateOf(prefs.getInt("limit",3))
+    var window by mutableIntStateOf(if(prefs.getInt("window",8192)==16384) 16384 else 8192)
+    var creativity by mutableFloatStateOf(prefs.getFloat("temperature",0.3f).coerceIn(0f,1.2f))
+    var cores by mutableIntStateOf(prefs.getInt("cores",if(prefs.getBoolean("low",false)) 2 else 4).coerceIn(2,6))
+    var length by mutableStateOf(ReplySize.entries.getOrNull(prefs.getInt("reply",1)) ?: ReplySize.NORMAL)
+    var rate by mutableStateOf("")
+    var step by mutableStateOf("")
+    private val memory=Memory(java.io.File(app.noBackupFilesDir,"assistant-v1"))
+    var note by mutableStateOf("")
+    var memoryStatus by mutableStateOf("")
+    var writingNote by mutableStateOf(false)
+    init {
+        executor.execute {
+            try {
+                val value=memory.load()
+                ui.post { note=value }
+            } catch(_:Exception) { ui.post { memoryStatus="Not açılamadı." } }
+        }
+    }
+    fun saveNote(value:String) {
+        if(writingNote || value.length>800) return
+        writingNote=true
+        executor.execute {
+            val ok=runCatching { memory.save(value.trim()) }.isSuccess
+            ui.post {
+                if(ok) note=value.trim()
+                memoryStatus=when { !ok -> "Not kaydedilemedi.";note.isEmpty() -> "Not silindi.";else -> "Not kaydedildi." }
+                writingNote=false
+            }
+        }
+    }
     val availableModels get()=ChatModel.entries.filter { it.available(app) }
     var chatModel by mutableStateOf(ChatModel.restore(prefs.getString("modelWithGemma3",null),availableModels))
         private set
@@ -180,12 +228,12 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
         chatModel=choice
         prefs.edit().putString("modelWithGemma3",choice.name).apply()
     }
-    var low by mutableStateOf(prefs.getBoolean("low",false))
     var latency by mutableLongStateOf(0)
     val active get()=working || reading
     fun save() {
-        prefs.edit().putInt("speed",speed).putInt("pause",pause).putInt("limit",limit)
-            .putString("speaker",speaker.name).putBoolean("keep",keep).putBoolean("low",low).putBoolean("done",hasModel).apply()
+        prefs.edit().putInt("speed",speed).putInt("pause",pause).putInt("window",window)
+            .putInt("cores",cores).putInt("reply",length.ordinal).putFloat("temperature",creativity)
+            .putString("speaker",speaker.name).putBoolean("keep",keep).putBoolean("done",hasModel).apply()
         executor.execute { clearPcm() }
         setup=false; notice="";mode=Mode.READY
     }
@@ -208,7 +256,7 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
             runCatching { Llm.cancel() }
             releaseFocus()
         }
-        stream="";preview="";level=0f
+        stream="";preview="";level=0f;step="";rate=""
         mode=Mode.READY
         if(progress<0 && hasModel) notice=""
     }
@@ -270,7 +318,7 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
         preview="";previewFailed=false;level=0f
         mode=when { test || again -> Mode.PLAY; voiceInput -> Mode.WAIT; else -> Mode.THINK }
         if(typed!=null) {
-            question=typed;answer="";if(file==null) draft="";replay=false
+            question=typed;answer="";replay=false
         }
         notice=if(test) "Ses deneniyor…" else ""
         val think=thinking && choice.supportsThinking
@@ -284,8 +332,16 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
         var readyToSpeak=false
         val ratio=speed/100f
         val delayMs=pause
-        val sentences=limit
-        val threads=if(low) 2 else 4
+        val responseSize=length
+        val contextSize=window
+        val temperature=creativity
+        val requested=cores
+        val preference=note
+        if(!again && !test) { rate="";step="" }
+        fun threads():Int {
+            if(Build.VERSION.SDK_INT>=29 && app.getSystemService(PowerManager::class.java).currentThermalStatus>=PowerManager.THERMAL_STATUS_MODERATE) return 2
+            return requested
+        }
         fun valid()=turn==id
         fun checkTurn() { if(!valid()) throw CancellationException() }
         fun update(action:()->Unit) { ui.post { if(valid()) action() } }
@@ -294,7 +350,7 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
             update { mode=Mode.SYNTH }
             if(audio.getStreamVolume(AudioManager.STREAM_MUSIC)==0) { muted=true;return }
 
-            val parts=text.split(Regex("(?<=[.!?])\\s+"))
+            val parts=Answers.speech(text)
             for((n,part) in parts.withIndex()) {
                 checkTurn()
                 val pcm=if(remember && n<previousPcm.size) previousPcm[n].copyOf()
@@ -323,6 +379,7 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
         }
         executor.execute {
             var failed=false
+            var reason:String?=null
             try {
                 checkTurn()
                 when {
@@ -351,7 +408,7 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
                         checkTurn()
                         val start=SystemClock.elapsedRealtime()
                         val display=if(file==null) question else "[${file.label}]\n$question"
-                        val canned=Answers.intercept(question)
+                        val canned=Answers.intercept(question,voiceInput)
                         if(typed==null && canned==Answers.retry) {
                             update { preview="";notice=Answers.retry;mode=Mode.RETRY }
                             if(read) say(Answers.retry)
@@ -366,28 +423,28 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
                         val answer=canned ?: run {
                             check(Llm.load(model.path(app).path))
                             checkTurn()
-                            var shown=""
-                            val prompt=Answers.prompt(question,history,sentences,file!=null,file?.text)
-                            val image=file?.image(app,choice.projector)
-                            val raw=Answers.withThinkingRetry(think) { useThinking ->
+                            val assistant=Assistant(app,choice,responseSize,contextSize,temperature,::threads,::checkTurn) { label ->
+                                update { step=label }
+                            }
+                            var first=0L
+                            var previous=0L
+                            assistant.answer(question,file,history,preference,think) { text,tokens ->
                                 checkTurn()
-                                Llm.generate(prompt,48+40*sentences,threads,useThinking,image,sentences) { text ->
-                                    checkTurn()
-                                    val partial=Answers.partial(text,sentences)
-                                    if(partial!=shown) {
-                                        shown=partial
-                                        update { if(mode==Mode.THINK) stream=partial }
-                                    }
+                                val now=SystemClock.elapsedRealtime()
+                                if(first==0L || tokens==1) first=now
+                                if(now-previous>=120 || tokens<=3) {
+                                    previous=now
+                                    val partial=Answers.partial(text)
+                                    val speed=if(now>first && tokens>1)
+                                        String.format(java.util.Locale.forLanguageTag("tr"),"%.1f token/sn",(tokens-1)*1000.0/(now-first)) else ""
+                                    update { if(mode==Mode.THINK) { stream=partial;rate=speed } }
                                 }
                             }
-                            checkTurn()
-                            check(raw.isNotBlank())
-                            Answers.clean(raw,sentences)
                         }
                         checkTurn()
-                        if(canned==null && answer!=Answers.uncertain) {
+                        if(canned==null) {
                             history.addLast(display to answer)
-                            while(history.size>2) history.removeFirst()
+                            while(history.size>32) history.removeFirst()
                         }
                         val completed=Turn(System.currentTimeMillis(),display,answer)
                         if(saveChat) {
@@ -398,7 +455,8 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
                         val elapsed=SystemClock.elapsedRealtime()-start
                         update {
                             current=completed;stream=""
-                            if(file!=null) { attachment=null;draft="" }
+                            if(file!=null) attachment=null
+                            if(typed!=null) draft=""
                             latency=elapsed;this.answer=answer;replay=true
                             if(read) mode=Mode.SYNTH
                         }
@@ -410,10 +468,16 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
             } catch(t:Throwable) {
                 if(t !is Exception && t !is LinkageError && t !is OutOfMemoryError) throw t
                 failed=true
+                reason=when(t) {
+                    is InputError -> t.reason
+                    is AttachmentError -> t.reason
+                    is OutOfMemoryError -> "Bellek yetmedi. 8K seçin ve diğer uygulamaları kapatın."
+                    else -> null
+                }
                 if(valid() && read && !readyToSpeak && !test && !again) runCatching { say("İşlemi tamamlayamadım. Lütfen tekrar deneyin.") }
             } finally {
                 update {
-                    stream="";working=false
+                    stream="";step="";working=false
                     releaseFocus()
                     preview="";level=0f
                     mode=when {
@@ -423,7 +487,7 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
                     }
                     notice=when {
                         failed && answer.isNotBlank() && !test -> "Ses çalınamadı. Yanıtı ekrandan okuyabilirsiniz."
-                        failed -> "İşlem tamamlanamadı. Sorunuzu yazıp tekrar deneyin."
+                        failed -> reason ?: "İşlem tamamlanamadı. Sorunuzu yazıp tekrar deneyin."
                         notice==Answers.retry -> Answers.retry
                         muted -> "Medya sesi kapalı. Dinlemek için sesi açın."
                         unavailable -> "Ses şu an meşgul. Biraz sonra tekrar deneyin."

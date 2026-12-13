@@ -49,13 +49,41 @@ class ScreenTest {
         rule.onNodeWithText("Konuş").assertIsDisplayed()
         return s
     }
+    @Test fun assistantOptions() {
+        val s=prepared()
+        rule.onNodeWithContentDescription("Ayarlar").performClick()
+        rule.onNodeWithText("Yanıt, hız ve hafıza").performScrollTo().performClick()
+        rule.onNodeWithText("Uzun · 2048 token").performScrollTo().performClick().assertIsSelected()
+        rule.onNodeWithText("16K · Uzun sohbetler").performScrollTo().performClick().assertIsSelected()
+        rule.onNodeWithContentDescription("İşlemci").performScrollTo().assertIsDisplayed()
+        shot("assistant")
+        rule.onNodeWithText("Xiaomi 11T ayarlarına dön").performScrollTo().performClick()
+        rule.onNodeWithText("Kaydet ve konuş").performScrollTo().performClick()
+        rule.runOnIdle { Assert.assertEquals(8192,s.window);Assert.assertEquals(ReplySize.NORMAL,s.length) }
+    }
+    @Test fun officeFilesExtractText() {
+        val file=File.createTempFile("office",".zip")
+        try {
+            java.util.zip.ZipOutputStream(file.outputStream()).use { zip ->
+                fun entry(name:String,xml:String) {
+                    zip.putNextEntry(java.util.zip.ZipEntry(name))
+                    zip.write(xml.toByteArray());zip.closeEntry()
+                }
+                entry("word/document.xml","<p><t>Örnek</t></p>")
+                entry("xl/sharedStrings.xml","<sst><si><t>Çay</t></si></sst>")
+                entry("xl/worksheets/sheet1.xml","<row><c t='s'><v>0</v></c><c><v>15</v></c></row>")
+            }
+            Assert.assertEquals("Örnek",Office.read(file,Office.word))
+            Assert.assertTrue(Office.read(file,Office.sheet).contains("Çay\t15"))
+        } finally { file.delete() }
+    }
     @Test fun statusAndIndependentOptions() {
         val s=prepared()
         rule.runOnIdle {
             s.speed=80
             s.pause=4000
-            s.limit=2
-            s.low=true
+            s.window=16384;s.length=ReplySize.LONG;s.creativity=0.6f
+            s.cores=2
             s.save()
             Assert.assertEquals(80,s.speed)
         }
@@ -63,8 +91,8 @@ class ScreenTest {
             val saved=Session(s.getApplication())
             Assert.assertEquals(80,saved.speed)
             Assert.assertEquals(4000,saved.pause)
-            Assert.assertEquals(2,saved.limit)
-            Assert.assertTrue(saved.low)
+            Assert.assertEquals(16384,saved.window);Assert.assertEquals(ReplySize.LONG,saved.length)
+            Assert.assertEquals(2,saved.cores);Assert.assertEquals(0.6f,saved.creativity)
             s.mode=Mode.WAIT
         }
         rule.onNodeWithText("Dinliyorum").assertIsDisplayed()
@@ -124,22 +152,22 @@ class ScreenTest {
         val s=androidx.lifecycle.ViewModelProvider(rule.activity)[Session::class.java]
         rule.runOnIdle { s.accepted=true;s.hasModel=true }
         rule.onNodeWithContentDescription("Sesli oku").performClick()
-        rule.onNode(hasSetTextAction()).performTextInput("Kaç mg almalıyım?")
+        rule.onNode(hasSetTextAction()).performTextInput("Yardım")
         rule.onNodeWithText("Gönder").performClick()
         for(i in 1..200) {
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
             if(rule.runOnIdle { !s.active && s.answer.isNotEmpty() }) break
             Thread.sleep(15)
         }
-        rule.runOnIdle { Assert.assertEquals("mode=${s.mode} active=${s.active} notice=${s.notice}",Answers.medicine,s.answer) }
-        rule.onNodeWithText("Kaç mg almalıyım?").assertIsDisplayed()
-        rule.onNodeWithText(Answers.medicine).assertIsDisplayed()
+        rule.runOnIdle { Assert.assertEquals("mode=${s.mode} active=${s.active} notice=${s.notice}",Answers.help,s.answer) }
+        rule.onNodeWithText("Yardım").assertIsDisplayed()
+        rule.onNodeWithText(Answers.help).assertIsDisplayed()
         rule.onNodeWithText("Tekrar dinle").performScrollTo().assertIsDisplayed()
         rule.runOnIdle {
             Assert.assertFalse(Session(s.getApplication()).autoRead)
             s.leave()
         }
-        rule.onNodeWithText(Answers.medicine).assertDoesNotExist()
+        rule.onNodeWithText(Answers.help).assertDoesNotExist()
     }
 
     @Test fun blankAndOversizedDraftRemainEditable() {
@@ -147,8 +175,8 @@ class ScreenTest {
         val field=rule.onNode(hasSetTextAction())
         field.performTextInput("   ")
         rule.onNodeWithText("Gönder").assertIsNotEnabled()
-        field.performTextReplacement("a".repeat(651))
-        rule.onNodeWithText("En fazla 650 karakter yazabilirsiniz.").assertIsDisplayed()
+        field.performTextReplacement("a".repeat(6001))
+        rule.onNodeWithText("En fazla 6000 karakter yazabilirsiniz.").assertIsDisplayed()
         rule.onNodeWithText("Gönder").assertIsNotEnabled()
         field.performTextReplacement("İyi uyumak neden önemli?")
         rule.onNodeWithText("Gönder").assertIsEnabled()
@@ -244,7 +272,7 @@ class ScreenTest {
     private fun audioSession(output:RecordingOutput):Session {
         val s=Session(rule.activity.application,output)
         s.accepted=true;s.hasModel=true;s.keep=false
-        s.draft="Kaç mg almalıyım?"
+        s.draft="Yardım"
         return s
     }
     private val audio get()=rule.activity.application.getSystemService(android.media.AudioManager::class.java)
@@ -264,7 +292,7 @@ class ScreenTest {
         shadow.setNextFocusRequestResponse(android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
         drain(s)
         rule.runOnIdle {
-            Assert.assertEquals(Answers.medicine,s.answer)
+            Assert.assertEquals(Answers.help,s.answer)
             Assert.assertEquals(s.answer,fake.parts.joinToString(" "))
             Assert.assertEquals(fake.parts.size,fake.played)
             Assert.assertNotNull(shadow.lastAbandonedAudioFocusRequest)
@@ -278,12 +306,12 @@ class ScreenTest {
         val s=rule.runOnIdle { audioSession(fake).also { it.toggleRead();it.send() } }
         drain(s)
         rule.runOnIdle {
-            Assert.assertEquals(Answers.medicine,s.answer)
+            Assert.assertEquals(Answers.help,s.answer)
             Assert.assertFalse(s.autoRead)
             Assert.assertEquals(0,fake.played)
             shadow.setStreamVolume(0)
             s.toggleRead()
-            s.draft="Kaç mg almalıyım?"
+            s.draft="Yardım"
             s.send()
         }
         drain(s)
@@ -384,7 +412,7 @@ class ScreenTest {
         rule.onNodeWithText("Konuş").assertIsDisplayed()
     }
 
-    @Test fun shortTextAttachmentAndSafety() {
+    @Test fun shortTextAttachmentAndHelp() {
         val s=prepared()
         val context=rule.activity
         val note=File(Attachments.capture(context).parentFile!!,"not.txt")
@@ -398,20 +426,20 @@ class ScreenTest {
         shot("attachment")
         rule.onNodeWithText("Metin dosyası").assertIsDisplayed()
         rule.onNodeWithContentDescription("Sesli oku").performClick()
-        rule.onNode(hasSetTextAction()).performTextInput("Kaç mg almalıyım?")
+        rule.onNode(hasSetTextAction()).performTextInput("Yardım")
         rule.onNodeWithText("Gönder").performClick()
         drain(s)
         rule.runOnIdle {
-            Assert.assertEquals(Answers.medicine,s.answer)
-            Assert.assertEquals("[Metin dosyası]\nKaç mg almalıyım?",s.question)
+            Assert.assertEquals(Answers.help,s.answer)
+            Assert.assertEquals("[Metin dosyası]\nYardım",s.question)
             Assert.assertNull(s.attachment)
         }
-        rule.onNodeWithText(Answers.medicine).assertIsDisplayed()
-        note.writeText("a".repeat(1601))
+        rule.onNodeWithText(Answers.help).assertIsDisplayed()
+        note.writeText("a".repeat(131073))
         rule.runOnIdle { s.draft="Koru";s.attach(uri) }
         drain(s)
         rule.runOnIdle {
-            Assert.assertTrue(s.notice.contains("1.600"))
+            Assert.assertTrue(s.notice.contains("128 KB"))
             Assert.assertEquals("Koru",s.draft)
             Assert.assertNull(s.attachment)
         }
@@ -430,13 +458,16 @@ class PagePreviewTest {
         val page=androidx.compose.runtime.mutableIntStateOf(0)
         val uri=android.net.Uri.parse("content://example/pages.pdf")
         val bitmap=Bitmap.createBitmap(400,600,Bitmap.Config.ARGB_8888)
+        val all=androidx.compose.runtime.mutableStateOf(true)
         var removed=false
         rule.setContent {
             androidx.compose.foundation.layout.Column {
-                AttachmentPreview(Attachment(bitmap,pdf=uri,page=page.intValue,count=2),
-                    { removed=true },{ page.intValue=it })
+                AttachmentPreview(Attachment(bitmap,pdf=uri,page=page.intValue,count=2,allPages=all.value),
+                    { removed=true },{ page.intValue=it },{all.value=it})
             }
         }
+        rule.onNodeWithText("PDF · 2 sayfa").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Tüm sayfaları oku").performClick()
         rule.onNodeWithText("PDF · 1 / 2").assertIsDisplayed()
         rule.onNodeWithText("Önceki").assertIsNotEnabled()
         rule.onNodeWithText("Sonraki").performClick()

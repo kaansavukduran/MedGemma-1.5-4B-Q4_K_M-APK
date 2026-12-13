@@ -24,7 +24,7 @@ internal fun AttachmentButton(s:Session,dismiss:()->Unit) {
     val camera=rememberLauncherForActivityResult(TakePicture()) { ok ->
         s.attach(if(ok) cameraUri() else null,camera=true)
     }
-    val gallery=rememberLauncherForActivityResult(PickVisualMedia()) { s.attach(it) }
+    val gallery=rememberLauncherForActivityResult(PickMultipleVisualMedia(4)) { s.photos(it) }
     val files=rememberLauncherForActivityResult(OpenDocument()) { s.attach(it) }
     fun launch(block:()->Unit) {
         menu=false
@@ -45,7 +45,7 @@ internal fun AttachmentButton(s:Session,dismiss:()->Unit) {
         }
     }
     if(menu) AlertDialog(onDismissRequest={ menu=false },containerColor=Panel,
-        title={ Label(if(s.attachment==null) "Ekle" else "Eki değiştir",23,bold=true) },
+        title={ Label(if(s.attachment==null) "Ekle" else "Ekle veya değiştir",23,bold=true) },
         text={
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 @Composable fun option(label:String,action:()->Unit) {
@@ -63,19 +63,30 @@ internal fun AttachmentButton(s:Session,dismiss:()->Unit) {
                 HorizontalDivider(color=Muted.copy(alpha=.25f))
                 option("Galeriden seç") { gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }
                 HorizontalDivider(color=Muted.copy(alpha=.25f))
-                option("Dosya seç") { files.launch(arrayOf("application/pdf","text/plain","image/*")) }
-                Label("Fotoğraf, PDF veya kısa TXT. Ek yalnızca telefonda işlenir.",16,Muted)
+                option("Dosya seç") { files.launch(arrayOf("application/pdf","text/plain","image/*",Office.word,Office.sheet)) }
+                Label("4 fotoğrafa kadar veya tek PDF, TXT, DOCX ya da XLSX. Dosyalar telefonda işlenir.",16,Muted)
             }
         },confirmButton={ TextButton(onClick={ menu=false }) { Label("Vazgeç",18,Accent,true) } })
 }
 
 @Composable
-internal fun AttachmentPreview(file:Attachment,remove:()->Unit,selectPage:(Int)->Unit) {
+internal fun AttachmentPreview(file:Attachment,remove:()->Unit,selectPage:(Int)->Unit,all:(Boolean)->Unit={},drop:(Int)->Unit={}) {
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
         Label(file.label,18,White,true,modifier=Modifier.weight(1f))
         TextButton(onClick=remove) { Label("Kaldır",17,Accent,true) }
     }
-    file.picture?.let {
+    if(file.pictures.size>1) {
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+            file.pictures.forEachIndexed { index,bitmap ->
+                Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally) {
+                    Image(bitmap.asImageBitmap(),"Fotoğraf ${index+1}",Modifier.fillMaxWidth().height(92.dp))
+                    IconButton(onClick={drop(index)},modifier=Modifier.semantics { contentDescription="Fotoğraf ${index+1} kaldır" }) {
+                        Label("×",25,Accent,true)
+                    }
+                }
+            }
+        }
+    } else file.picture?.let {
         Image(it.asImageBitmap(),"Eklenecek görsel",Modifier.fillMaxWidth().heightIn(max=240.dp))
     }
     if(file.pdf!=null && file.count>1) {
@@ -87,8 +98,12 @@ internal fun AttachmentPreview(file:Attachment,remove:()->Unit,selectPage:(Int)-
                 }
             }
         }
-        Label("Yalnızca bu sayfa okunacak.",16,Muted)
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+            Label("Tüm sayfaları oku",18,White,true,modifier=Modifier.weight(1f))
+            Switch(file.allPages,all,modifier=Modifier.semantics { contentDescription="Tüm sayfaları oku" })
+        }
+        Label(if(file.allPages) "Sayfalar sırayla özetlenir. Bu işlem uzun sürebilir." else "Yalnızca bu sayfa okunacak.",16,Muted)
     }
     Label("Sorunuzu yazın veya mikrofonla sorun.",17,Muted,center=true,modifier=Modifier.padding(vertical=10.dp))
-    file.text?.let { Label(it,18,modifier=Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(12.dp)).padding(12.dp)) }
+    file.text?.let { Label(if(it.length>600) it.take(600)+"… (önizleme)" else it,18,modifier=Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(12.dp)).padding(12.dp)) }
 }

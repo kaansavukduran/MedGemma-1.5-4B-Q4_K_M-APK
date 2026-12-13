@@ -8,12 +8,26 @@ import org.junit.Test
 
 class ChatTest {
     @Test fun partialWordsAndRole() {
-        assertEquals("",Answers.partial("Sağlık Dost",2))
-        assertEquals("Merhaba,",Answers.partial("Sağlık Dostum: Merhaba, na",2))
-        assertEquals("Merhaba, nasıl",Answers.partial("Merhaba, nasıl yar",2))
-        assertEquals("",Answers.partial("Bu ilacı kullanın.",2))
-        assertEquals("Merhaba.",Answers.clean("**Sağlık Dostum:** Merhaba.",2))
-        assertEquals("İyi geceler.",Answers.partial("İyi geceler. Yeni bir",1))
+        assertEquals("",Answers.partial("Sağlık Dost"))
+        assertEquals("Merhaba,",Answers.partial("Sağlık Dostum: Merhaba, na"))
+        assertEquals("Merhaba, nasıl",Answers.partial("Merhaba, nasıl yar"))
+        assertEquals("Bu ilacı kullanın.",Answers.partial("Bu ilacı kullanın."))
+        assertEquals("Merhaba.",Answers.clean("Sağlık Dostum: Merhaba."))
+        assertEquals("İyi geceler. Yeni",Answers.partial("İyi geceler. Yeni bir"))
+    }
+    @Test fun noteIsEncryptedAndRemovable() {
+        val folder=Files.createTempDirectory("memory").toFile()
+        val key=KeyGenerator.getInstance("AES").generateKey()
+        val file=java.io.File(folder,"note")
+        fun open()=Memory(file) { key }
+        try {
+            assertEquals("",open().load())
+            open().save("Kaan diye hitap et")
+            assertFalse(file.readText().contains("Kaan"))
+            assertEquals("Kaan diye hitap et",open().load())
+            open().save("")
+            assertFalse(file.exists())
+        } finally { folder.deleteRecursively() }
     }
     @Test fun storageSurvivesRestartAndRejectsTampering() {
         val folder=Files.createTempDirectory("chats").toFile()
