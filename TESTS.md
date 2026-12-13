@@ -1,5 +1,13 @@
 # Sağlık Dostum doğrulaması
 
+## 0.14.0-beta.7
+
+- Android 9+ ARM64, sürüm kodu 140. Paket 2.577.832.846 bayt. SHA-256 `0673b2f4506d1c456434db554b460b402ab66daea847083d6dc8f7da282e41ea`. APK v2 imzası Beta 6 ile aynı sertifikayı taşıyor. ZIP bütünlüğü, 16 KB hizalama, kitaplıklar ve model özetleri doğrulandı. İnternet, kamera veya genel depolama izni eklenmedi. Çekim Android kamera uygulamasına bırakılır.
+- 13 JVM ve 12 Robolectric testi geçti. + menüsü, seçim iptali, yazılı taslak, Android FileProvider ile örnek JPEG alma, küçültme, RGB dönüşümü, geçici fotoğrafı silme, eki kaldırma, TXT gönderirken güvenlik yanıtı ve uzun metin hatası sınandı. PDF gezinme testi iki örnek önizleme kullandı. Android PDF motoru bu JVM ortamında yok.
+- Linux x86_64 üzerinde gerçek JNI, Qwen3.5 2B Q4_K_M ve F16 görsel kodlayıcıyla yapılan denemelerde kırmızı ve mavi görseller tanındı. 768 × 640 görselde ANKARA sözcüğü ve örnek metindeki Pazartesi günü doğru okundu. Bu sonuçlar küçük yazı, tıbbi belge okuma, tanı doğruluğu veya Xiaomi 11T hızı için ölçüm değildir.
+- [Android 11 güncelleme testi](https://github.com/kaansavukduran/MedGemma-1.5-4B-Q4_K_M-APK/actions/runs/49098807764) ayrı yürütülür. Xiaomi 11T’de kamera, galeri, gerçek PDF ve mikrofon denenmedi.
+- Mobil Chromium görünümünde indirme sayfasındaki bağlantıdan dosyanın tamamı indirildi. Boyutu ve SHA-256 özeti imzalı APK ile eşleşti. Sayfadaki üç ses örneği oynatıldı. Önceki sürümün doğrudan indirme bağlantısı korundu.
+
 ## 0.13.1-beta.6
 
 - Sürüm kodu 131. ARM64 APK 1.909.213.638 bayt. SHA-256 özeti `5df3daf3c7031eb838f62357ebd8e12b44101fbcbb5dd1a806157ce68f8deaff`. APK v2 imzası Beta 5 ile aynı sertifikada. ZIP, hizalama, Qwen3.5-2B Q4_K_M, Whisper, Vosk, Seslen ve DFKI özetleri kontrol edildi. APK internet izni istemiyor.
