@@ -1,5 +1,13 @@
 # Sağlık Dostum doğrulaması
 
+## 0.15.1-beta.8
+
+- Sürüm kodu 151. Boyut 3.110.365.602 bayt. SHA-256 `59c0b07c72916eca8545d5d310bf3d9f54fcaf83e33cc97158592e144ae2b516`. APK v2 imzası, hizalama, arşiv, model özetleri ve izinler doğrulandı. Aynı imzalama sertifikası kullanıldı.
+- Önceki 150 numaralı pakette Android 11 emülatör testi güncellemeyi, sohbetleri ve ayarları doğruladı. Otomatik ses hazırlığı başladı ancak 180 saniye içinde oynatma görülmedi. Bu nedenle 151 numaralı pakette sinir ağı sesi bir parça için dört saniyeyi aşarsa yerel eSpeak NG sesi kullanılır. Bu eşik tüm sorunun yanıtlanma süresi için geçerli değildir.
+- 15 JVM ve 16 Robolectric testi geçti. Takılan ses üretiminde tekrar iş birikmemesi, geciken sesin atılması ve sonraki isteğin normal çalışması denetlendi. Linux üzerinde ses motoru bilerek geciktirildiğinde 4,08 saniyede yedek ses verisi elde edildi. İlk yük denemesinde Java kapanışında yerel iş parçacığı çökmesi görüldü. Son pakette iş parçacığı işlemi tamamlayıp boşta kaldığında kapanıyor. Aynı deneme sorunsuz tamamlandı.
+- Ayrı bir Linux denemesinde Ege, Serdar, Ayşe ve DFKI sesleri kısa bir selamlamayı yedeğe geçmeden sentezledi. Test bilgisayarı Android telefon hızını temsil etmez. Fiziksel Xiaomi 11T denenmedi. [151 numaralı APK için Android 11 testi](https://github.com/kaansavukduran/MedGemma-1.5-4B-Q4_K_M-APK/actions/runs/49105180063).
+- Herkese açık indirme düğmesinden mobil Chromium görünümünde indirilen APK’nın adı, uzunluğu ve SHA-256 özeti yerel paketle eşleşti. Önceki sürümlerin dosya bağlantıları korundu.
+
 ## 0.15.0-beta.8
 
 - Android 9+ ARM64, sürüm kodu 150. Tek paket 3.110.349.218 bayt. SHA-256 `1f81fe79cba12235fff061cef8b38b8788bdeea9c961d4dc8ab7b11839cc5943`. Beta 7 ile aynı imza sertifikası, APK v2 imzası, 16 KB hizalama, ZIP ve bileşen özetleri doğrulandı. İnternet izni yok.
