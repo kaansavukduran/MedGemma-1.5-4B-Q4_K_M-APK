@@ -1,5 +1,18 @@
 # Sağlık Dostum doğrulaması
 
+## 0.12.0-beta.5
+
+İmzalı ARM64 APK 3.118.267.466 bayt, sürüm kodu 120. SHA-256 özeti `a00633c645de2bd58259239bc79f74af3ee6561695f99f9d97874b7b471db704`. Beta 4 ile aynı RSA sertifikası kullanıldı. APK v2 imzası, 16 KB hizalama, paket izinleri, yerel kütüphaneler, ZIP bütünlüğü ve model özetleri denetlendi. İnternet izni yok. [GitHub üzerinde yeniden oluşturma ve doğrulama](https://github.com/kaansavukduran/MedGemma-1.5-4B-Q4_K_M-APK/actions/runs/49051399074).
+
+- 13 JVM ve 8 Robolectric testi geçti. Kısmi yanıt, iptal, ses düğmelerinin durumu, şifreli geçmişin yeniden açılması, bozuk kayıtların atlanması, silme, geçmişten sohbeti açma ve ses tercihi denendi. Ekran görüntüleri örnek verilerle 360 × 800 dp düzende alındı. JVM şifreleme testinde geçici AES anahtarı kullanıldı.
+- Linux üzerinde gerçek MedGemma 1.5 4B IT Q4_K_M ve JNI kitaplığıyla “Uyku neden önemlidir?” sorusuna son yanıt öncesinde 18 farklı metin güncellemesi alındı. Başka bir üretim ilk geri çağrıda iptal edildi. Sonuç boş döndü.
+- Seslen Ege ile “Türkiye'nin başkenti neresidir?” sorusu sentezlendi. Whisper Base bunu doğru çözdü. MedGemma sözcükleri sırayla üretti. Son yanıt “Türkiye'nin başkenti Ankara'dır.” oldu. Ege, Serdar, Ayşe ve DFKI bu metinden ayrı ayrı ses üretti. Yedek sese geçilmedi.
+- Üç Seslen örneğinin ortak cümlesini Whisper Türkçe olarak noktalama farkıyla çözdü. Daha uzun denemelerde “önemlidir” sözcüğünün son ünlüsü ve 112’nin eki farklı çözüldü. Ses tanıma denemesi doğallık puanı vermez. Sesler yapaydır, Türkçe vurgu ve okunuşlar her zaman doğru olmayabilir.
+
+[Android 11 üzerinde çevrimdışı güncelleme](https://github.com/kaansavukduran/MedGemma-1.5-4B-Q4_K_M-APK/actions/runs/49051835805) geçti. İlk denemede 12 GB veri bölümünde 6,3 GB boş yer olmasına rağmen Android güncellemeyi alan yetersizliğinden reddetti. 24 GB veri bölümüyle Wi-Fi ve mobil veri kapalıyken Beta 4 kuruldu, hazırlandı ve üzerine Beta 5 yüklendi. Yazılı soruya hazır ilaç uyarısı gösterildi. Düzeltme, zorla kapatma, yeniden açıp Geçmiş’ten aynı soru ve yanıtı okuma, Ege sesi denemesi ve yeniden başlatma doğrulandı. ARM64 kodunu x86 üzerinde çeviren emülatörde ses denemesi yaklaşık 4 dakika sürdü. Emülatör ses çıkışı kapalıydı. Fiziksel Xiaomi 11T mikrofonu, hoparlörü, bellek kullanımı ve gecikme ölçülmedi.
+
+Mobil Chrome görünümünde Chromium ile yayın sayfasındaki üç yapay ses örneği oynatıldı. APK düğmesinden 3.118.267.466 baytlık tek dosya indirildi. SHA-256 özeti imzalı APK ile eşleşti. İki indirme alan adı, parça sınırındaki sekiz bayt ve önceki iki sürümün bağlantıları doğrulandı.
+
 ## 0.11.0-beta.4
 
 - İmzalı ARM64 paketi 2.792.647.174 bayt. SHA-256 özeti `a2402b1c4c53019939d83b558e575c9ce51cb3bd95c76df5fd05a73e3d531f31`. Önceki APK ile aynı sertifika, sürüm kodu 110. İmza, 16 KB hizalama, model özetleri, yerel kütüphaneler ve izinler denetlendi. Uygulamada internet izni yok.

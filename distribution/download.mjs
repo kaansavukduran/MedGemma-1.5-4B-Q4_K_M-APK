@@ -6,8 +6,10 @@ function release(version, part, hash) {
     part, size: part * 2, etag: '"' + hash + '"'
   };
 }
-const previous = release("0.10.0-beta.3", 1372980344, "a0e4827f8b5818967f27a2795c5a89637c36eec0fe13de6de548dd9949c50efb");
-const current = release("0.11.0-beta.4", 1396323587, "a2402b1c4c53019939d83b558e575c9ce51cb3bd95c76df5fd05a73e3d531f31");
+const legacy = release("0.10.0-beta.3", 1372980344, "a0e4827f8b5818967f27a2795c5a89637c36eec0fe13de6de548dd9949c50efb");
+const previous = release("0.11.0-beta.4", 1396323587, "a2402b1c4c53019939d83b558e575c9ce51cb3bd95c76df5fd05a73e3d531f31");
+
+const current = release("0.12.0-beta.5", 1559133733, "a00633c645de2bd58259239bc79f74af3ee6561695f99f9d97874b7b471db704");
 
 function bounds(header, size) {
   const match = /^bytes=(\d*)-(\d*)$/.exec(header);
@@ -56,6 +58,8 @@ a:focus-visible,button:focus-visible{outline:3px solid white;outline-offset:4px}
 #help{margin:18px 0 0;border-top:1px solid #444652;padding-top:18px;font-size:17px}
 #msg{margin:12px 0 0;color:#ffd5bd}
 #msg:empty{display:none}
+summary{cursor:pointer;font-weight:650;padding:12px 0;color:#ffab80}
+audio{display:block;width:100%;margin:4px 0 14px}
 input{width:100%;padding:12px;margin-top:14px;font-size:16px}
 [hidden]{display:none}
 </style>
@@ -66,10 +70,15 @@ input{width:100%;padding:12px;margin-top:14px;font-size:16px}
 <svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true"><path fill="#ff8147" d="M24 44C20 39 2 27 2 15A12 12 0 0 1 24 9A12 12 0 0 1 46 15C46 27 28 39 24 44Z"/><path fill="none" stroke="#15161b" stroke-width="3.1" stroke-linecap="round" d="M12 18v3m6-8v13m6-10v16m6-20v14m6-9v4"/></svg>
 <h1>Sağlık Dostum</h1>
 </header>
-<p>Konuşun veya yazın. Sorunuzu ve yanıtı ekranda görün. Türkçe sesli okumayı istediğinizde kapatın.</p>
+<p>Yanıtı kelime kelime takip edin. Yazı bitince dinleyin. Sohbetlerinizi Geçmiş’ten açın.</p>
 <a id="apk" href="/indir" download="${file}"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>APK’yı indir</a>
-<p class="small">Android · 2,79 GB · Beta 4<br>İndirmeden önce 9 GB boş alan ayırın.</p>
+<p class="small">Android · 3,12 GB · Beta 5<br>İndirmeden önce 11 GB boş alan önerilir.</p>
 <p id="msg" role="status"></p>
+<details><summary>Yeni yapay sesleri dinle</summary>
+<div>Ege<audio aria-label="Ege" preload="none" controls src="https://raw.githubusercontent.com/kaansavukduran/MedGemma-1.5-4B-Q4_K_M-APK/v0.12.0-beta.5/docs/audio/ege.mp3"></audio></div>
+<div>Serdar<audio aria-label="Serdar" preload="none" controls src="https://raw.githubusercontent.com/kaansavukduran/MedGemma-1.5-4B-Q4_K_M-APK/v0.12.0-beta.5/docs/audio/serdar.mp3"></audio></div>
+<div>Ayşe<audio aria-label="Ayşe" preload="none" controls src="https://raw.githubusercontent.com/kaansavukduran/MedGemma-1.5-4B-Q4_K_M-APK/v0.12.0-beta.5/docs/audio/ayse.mp3"></audio></div>
+<p class="small">Seslen örnekleri · CC BY-SA 4.0. Uygulamaya dahil olan bu sesler internetsiz çalışır.</p></details>
 <div id="help"><strong>İndirme başlamadı mı?</strong>
 <p>Bağlantıyı kopyalayın. Chrome’u açıp adres çubuğuna yapıştırın ve Git’e dokunun.</p>
 <button id="copy" type="button" hidden>İndirme bağlantısını kopyala</button>
@@ -101,7 +110,7 @@ apk.addEventListener('click',()=>{
 </html>`;
   return new Response(method === "HEAD" ? null : html, {headers:{
     "Content-Type":"text/html; charset=utf-8", "Cache-Control":"no-store",
-    "Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "Content-Security-Policy":"default-src 'none'; media-src https://raw.githubusercontent.com; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "Referrer-Policy":"no-referrer", "X-Content-Type-Options":"nosniff"
   }});
 }
@@ -112,7 +121,7 @@ export default {
     if (!["GET", "HEAD"].includes(request.method))
       return new Response(null, { status: 405, headers: {Allow: "GET, HEAD"} });
     if (path === "/") return landing(request.method, current.file);
-    const target = path === "/" + previous.file ? previous : current;
+    const target = [legacy,previous,current].find(item => path === "/" + item.file) || current;
     const {file, size, part, etag} = target;
     if (path !== "/indir" && path !== "/" + file) return new Response(null, { status: 404 });
     const ifRange = request.headers.get("If-Range");
