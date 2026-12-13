@@ -1,5 +1,14 @@
 # Sağlık Dostum doğrulaması
 
+## 0.15.0-beta.8
+
+- Android 9+ ARM64, sürüm kodu 150. Tek paket 3.110.349.218 bayt. SHA-256 `1f81fe79cba12235fff061cef8b38b8788bdeea9c961d4dc8ab7b11839cc5943`. Beta 7 ile aynı imza sertifikası, APK v2 imzası, 16 KB hizalama, ZIP ve bileşen özetleri doğrulandı. İnternet izni yok.
+- 14 JVM ve 16 Robolectric testi geçti. Geçici ses meşguliyetinden sonra otomatik oynatma, deneme sırasında iptal, medya sesinin sıfır olması, otomatik okumanın kapalı olması, hızlı model tercihinin korunması ve cümle sınırı denetlendi. Bu testler ses çıkışını taklit eder.
+- Linux x86_64 üzerinde paketle aynı Kotlin kodu ve masaüstü için derlenmiş JNI ile iki iş parçacığında dört kısa soru denendi. Düşünme kapalıydı. İlk metin parçasına kadar geçen sürenin ortancası hızlı modelde 3,34 sn, 2B modelde 6,92 sn oldu. Tamamlanan yanıtlarda ortancalar sırasıyla 4,72 ve 9,35 sn oldu. Model yükleme, mikrofon ve seslendirme süreleri hariçtir. Deneme sırasında bilgisayarda başka işler de yürüyordu. Bu ölçüm Xiaomi 11T hızını göstermez.
+- Deneme soruları başkent, uyku, selamlama ve toplama hakkındaydı. Küçük model uykunun işlevini hatalı açıkladı. Büyük model basit toplamayı yanlış yanıtladı. İki modelde de doğru çıkan başkent yanıtı Ege ile ayrı ayrı sentezlendi. Her kayıtta sıfırdan farklı 22.050 Hz ses sinyali elde edildi. Bu bir klinik doğrulama değildir.
+- [Beta 7 üzerinden Android 11 güncelleme ve sesli okuma denemesi](https://github.com/kaansavukduran/MedGemma-1.5-4B-Q4_K_M-APK/actions/runs/49102909068) için güncel sonuç bağlantıdadır. Fiziksel Xiaomi 11T hoparlörü ve mikrofonu test edilmedi.
+- Mobil Chromium görünümünde indirme sayfasındaki düğmeyle tek APK indirildi. Dosya adı, boyut ve SHA-256 özeti yerel imzalı paketle eşleşti. Üç ses örneği oynatıldı.
+
 ## 0.14.0-beta.7
 
 - Android 9+ ARM64, sürüm kodu 140. Paket 2.577.832.846 bayt. SHA-256 `0673b2f4506d1c456434db554b460b402ab66daea847083d6dc8f7da282e41ea`. APK v2 imzası Beta 6 ile aynı sertifikayı taşıyor. ZIP bütünlüğü, 16 KB hizalama, kitaplıklar ve model özetleri doğrulandı. İnternet, kamera veya genel depolama izni eklenmedi. Çekim Android kamera uygulamasına bırakılır.
