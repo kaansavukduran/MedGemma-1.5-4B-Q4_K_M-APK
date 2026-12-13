@@ -22,3 +22,6 @@ Qwen3.5-0.8B weights modified by huihui-ai
 https://huggingface.co/huihui-ai/Huihui-Qwen3.5-0.8B-abliterated
 mradermacher GGUF Q4_K_M quantization, distributed unchanged
 https://huggingface.co/mradermacher/Huihui-Qwen3.5-0.8B-abliterated-GGUF
+
+PdfBox-Android 2.0.27.0, Tom Roush and contributors. Based on Apache PDFBox, The Apache Software Foundation. Apache License 2.0.
+https://github.com/TomRoush/PdfBox-Android

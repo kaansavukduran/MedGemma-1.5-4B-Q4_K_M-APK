@@ -61,6 +61,14 @@ class ScreenTest {
         rule.onNodeWithText("Kaydet ve konuş").performScrollTo().performClick()
         rule.runOnIdle { Assert.assertEquals(8192,s.window);Assert.assertEquals(ReplySize.NORMAL,s.length) }
     }
+    @Test fun searchablePdfKeepsBothCitiesAndTheirOrder() {
+        for(name in listOf("gezi.pdf","plan.pdf")) {
+            val text=checkNotNull(PdfText.read(rule.activity,File("src/test/resources/$name"),2))
+            Assert.assertTrue(text,text.contains("Sayfa 1") && text.contains("Sayfa 2"))
+            val normalized=text.uppercase().replace("İ","I").replace(" ","")
+            Assert.assertTrue(text,normalized.contains("ANKARA") && normalized.indexOf("ANKARA")<normalized.indexOf("IZMIR"))
+        }
+    }
     @Test fun officeFilesExtractText() {
         val file=File.createTempFile("office",".zip")
         try {

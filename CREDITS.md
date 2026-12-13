@@ -4,6 +4,7 @@ Bu projenin uygulama kodu [GPL-3.0](LICENSE) ile sunuluyor. Diğer bileşenlerin
 
 | Bileşen | Kaynak ve sağlayıcı | Kullanım ve koşul |
 |---|---|---|
+| PdfBox-Android 2.0.27.0 | [Tom Roush ve Apache PDFBox](https://github.com/TomRoush/PdfBox-Android) | [Apache 2.0](app/src/main/assets/licenses/qwen35.txt), şifresiz PDF metni |
 | Huihui-Qwen3.5-0.8B-abliterated | [huihui-ai](https://huggingface.co/huihui-ai/Huihui-Qwen3.5-0.8B-abliterated), [mradermacher GGUF](https://huggingface.co/mradermacher/Huihui-Qwen3.5-0.8B-abliterated-GGUF) | Q4_K_M, [Apache 2.0](app/src/main/assets/licenses/qwen35.txt) |
 | Qwen3.5 0,8B | [Qwen Team](https://huggingface.co/Qwen/Qwen3.5-0.8B), [Unsloth GGUF](https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF) | Q4_K_M, [Apache 2.0](app/src/main/assets/licenses/qwen35.txt) |
 | Qwen3.5 2B | [Qwen Team](https://huggingface.co/Qwen/Qwen3.5-2B), [Unsloth GGUF](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF) | Q4_K_M ve mmproj-F16, [Apache 2.0](app/src/main/assets/licenses/qwen35.txt) |

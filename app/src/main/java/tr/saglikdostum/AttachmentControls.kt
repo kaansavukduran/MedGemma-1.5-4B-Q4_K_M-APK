@@ -102,7 +102,7 @@ internal fun AttachmentPreview(file:Attachment,remove:()->Unit,selectPage:(Int)-
             Label("Tüm sayfaları oku",18,White,true,modifier=Modifier.weight(1f))
             Switch(file.allPages,all,modifier=Modifier.semantics { contentDescription="Tüm sayfaları oku" })
         }
-        Label(if(file.allPages) "Sayfalar sırayla özetlenir. Bu işlem uzun sürebilir." else "Yalnızca bu sayfa okunacak.",16,Muted)
+        Label(if(file.allPages) "Önce metin okunur. Taranmış sayfalar daha uzun sürer. Şemalar için tek sayfa seçin." else "Yalnızca bu sayfa okunacak.",16,Muted)
     }
     Label("Sorunuzu yazın veya mikrofonla sorun.",17,Muted,center=true,modifier=Modifier.padding(vertical=10.dp))
     file.text?.let { Label(if(it.length>600) it.take(600)+"… (önizleme)" else it,18,modifier=Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(12.dp)).padding(12.dp)) }

@@ -79,6 +79,7 @@ internal object Attachments {
                             bitmap
                         }
                         if(visit!=null) {
+                            PdfText.read(context,temp,doc.pageCount)?.let { return Attachment(text=it) }
                             for(index in 0 until doc.pageCount) {
                                 val bitmap=render(index)
                                 try { visit(index,bitmap) } finally { bitmap.recycle() }

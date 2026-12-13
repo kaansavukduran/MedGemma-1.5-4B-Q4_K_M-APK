@@ -24,12 +24,13 @@ internal class Assistant(
     fun answer(question:String,file:Attachment?,history:List<Pair<String,String>>,note:String,
                think:Boolean,partial:(String,Int)->Unit):String {
         val count=Llm::count
-        val pictures=if(file?.allPages==true) emptyList() else file?.pictures.orEmpty()
+        val fullPdf=file?.pdf!=null && (file.allPages || file.count==1)
+        val pictures=if(fullPdf) emptyList() else file?.pictures.orEmpty()
         val room=window-size.tokens-384-pictures.size*450
         val base=Answers.prompt(question,emptyList(),size,note,null,pictures.size,room,count)
         val space=room-count(base)-96
         var document=file?.text
-        if(document!=null || file?.allPages==true) {
+        if(document!=null || fullPdf) {
             if(space<640) throw InputError("Dosya için yer kalmadı. Soruyu kısaltın veya 16K seçin.")
             val instructions=Answers.base+" "+Answers.source+
                 "\nİstek: $question\nBu bölümden isteği yanıtlamak için gereken bilgileri kısa notlar halinde çıkar. Sayıları ve adları koru."
@@ -46,14 +47,16 @@ internal class Assistant(
                     notes.addAll(Answers.chunks(batch,space,count).map { summarize(it) })
                 }
             }
-            if(file?.allPages==true) {
-                Attachments.read(app,checkNotNull(file.pdf)) { i,bitmap ->
+            if(fullPdf && file!=null) {
+                progress("PDF metnini okuyorum…")
+                document=Attachments.read(app,checkNotNull(file.pdf)) { i,bitmap ->
                     checkTurn()
                     progress("PDF · ${i+1} / ${file.count}")
-                    val summary=summarize("Sayfa ${i+1}",listOf(file.image(app,choice.projector,bitmap)))
+                    val summary=generate("Read this page. Transcribe all visible names, places, numbers and relevant text exactly. Do not invent or translate words.\nQuestion: $question",listOf(file.image(app,choice.projector,bitmap)))
                     add("Sayfa ${i+1}: $summary")
-                }
-            } else if(document!=null && count(document)>space) {
+                }.text
+            }
+            if(document!=null && count(document)>space) {
                 val sections=Answers.chunks(document,space,count)
                 sections.forEachIndexed { i,text ->
                     progress("Bölüm ${i+1} / ${sections.size}")

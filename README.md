@@ -2,7 +2,7 @@
 
 ## [⬇ Sağlık Dostum APK’yı indir · 3,97 GB](https://saglik-dostum-apk.pages.dev/)
 
-**Android · 0.19.0 Beta 12**
+**Android · 0.19.1 Beta 13**
 
 Sayfada **APK’yı indir** düğmesine dokunun. Tek dosyada Gemma 3 4B IT Q4_K_M, görsel kodlayıcı, Türkçe konuşma tanıma ve Türkçe yapay sesler bulunur. GitHub hesabı gerekmez.
 
@@ -17,7 +17,7 @@ Xiaomi 11T için çevrimdışı Türkçe sesli ve yazılı yardımcı. Önceki s
 - **Ayarlar → Yanıt, hız ve hafıza** bölümünde Xiaomi 11T için başlangıç değerleri 8K bağlam, 4 işlem parçacığı, 0,3 yaratıcılık ve 512 token yanıt sınırıdır. Dört uzunluk seçeneği 192, 512, 1024 ve 2048 token ile sınırlıdır. Yanıt bu sınırda kesilebilir. 16K daha fazla bellek gerektirebilir. Android 10 ve üzerinde orta veya daha yüksek ısı uyarısında yeni çıkarımlar iki iş parçacığı kullanır. Canlı token/sn göstergesi, ilk yanıt parçasından itibaren üretim hızını ölçer.
 - **Beni hatırla** alanına istediğiniz bir tercihi yazıp **Notu kaydet** düğmesine dokunun. Bu not tüm sohbetlerde kullanılır. Geçmişten ayrı şifrelenir. **Kayıtlı notu sil** ile silinene kadar kalır. Not ve geçmiş telefona erişimi olan kişilerce görülebilir.
 - Yazı alanındaki **+ → Galeriden seç** veya **Fotoğraf çek** ile dört fotoğrafa kadar ekleyin. Birlikte karşılaştırmak için sorunuzu yazıp **Gönder** düğmesine dokunun. Alternatif olarak **Dosya seç** ile tek bir belge seçin.
-- Şifresiz PDF’de tüm sayfalar sırayla görüntü olarak özetlenir. Uzun belgeler çok zaman alabilir. **Tüm sayfaları oku** seçeneğini kapatıp **Önceki** ve **Sonraki** ile tek sayfa seçebilirsiniz. Küçük yazılar ve ayrıntılar kaybolabilir.
+- Şifresiz PDF’de her sayfada okunabilir metin varsa 128 KB’a kadar metin doğrudan kullanılır. Karma veya taranmış belgelerde ve bu sınır aşıldığında sayfalar sırayla görsel olarak özetlenir. Şema ve resim için tek sayfa seçin. Uzun belgeler çok zaman alabilir. **Tüm sayfaları oku** seçeneğini kapatıp **Önceki** ve **Sonraki** ile tek sayfa seçebilirsiniz. Küçük yazılar ve ayrıntılar kaybolabilir.
 - Dosya başına sınır 20 MB. UTF-8 TXT veya DOCX ve XLSX içinden alınan metin en fazla 128 KB olabilir. Word ana metni ve Excel hücrelerinin kayıtlı değerleri okunur. Karmaşık biçim, makrolar, grafikler ve formül hesaplama desteklenmez. Büyük belgeler bölümler halinde özetlenir.
 - **Konuş** düğmesine dokunun. Konuşurken ses seviyesi ve geçici metin görünür. Kısa bir sessizlikten sonra uygulama sorunun tamamını tekrar çözümler. Taslak değişebilir.
 - **Sorunuzu yazın** alanına dokunup yazın ve **Gönder** düğmesine basın. Mikrofon izni gerekmez.
@@ -42,7 +42,7 @@ Android arayüz testindeki örnek metinlerle ana ekran, ek önizlemesi ve geçmi
 ## İlk kurulum
 
 1. İndirmeden önce yaklaşık 14 GB boş alan ayırın. Android’in geçici kurulum alanı ihtiyacı cihaza göre değişebilir.
-2. **Saglik-Dostum-0.19.0-beta.12-arm64-v8a.apk** dosyasını indirin ve Android’de açıp **Yükle** veya **Güncelle** seçeneğine dokunun. Android kurulum izni isterse yalnızca kullandığınız dosya yöneticisine geçici izin verin. Güvenlik taramasını kapatmayın. Kurulum bitince geçici izni geri alın.
+2. **Saglik-Dostum-0.19.1-beta.13-arm64-v8a.apk** dosyasını indirin ve Android’de açıp **Yükle** veya **Güncelle** seçeneğine dokunun. Android kurulum izni isterse yalnızca kullandığınız dosya yöneticisine geçici izin verin. Güvenlik taramasını kapatmayın. Kurulum bitince geçici izni geri alın.
 3. **Sağlık Dostum** uygulamasını açın. [Kullanım koşullarını](https://gemma.ai/resources/terms) okuyun. Kabul ediyorsanız **Kabul et ve başla** seçeneğine dokunun. Hazırlık otomatik tamamlanır. İlk kez **Konuş** düğmesine dokunduğunuzda mikrofon için **Uygulamayı kullanırken** seçeneğini seçin.
 4. **Konuş** düğmesine bir defa dokunun, kısa sesten sonra “Bir hafta sonu gezisi planlar mısın?” diye sorun ve bekleyin. Yanıt otomatik okunur. **Durdur** ve **Tekrar dinle** ses kontrolleridir. Ayarlar için sağ üstteki ayar simgesine dokunun.
 
