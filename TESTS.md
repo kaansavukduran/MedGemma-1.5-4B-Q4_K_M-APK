@@ -1,5 +1,14 @@
 # Sağlık Dostum doğrulaması
 
+## 0.17.0-beta.10
+
+- Tek APK 3.969.936.090 bayt, sürüm kodu 170, Android 9+ ARM64. SHA-256 `7ae493699646eb0a61a44d2b90a12b5db776aa7d198ad2a47cf9e93c98385888`. Beta 9 ile aynı imza sertifikası, APK v2 imzası, 16 KB hizalama, ZIP ve model özetleri doğrulandı. İnternet izni yok.
+- 18 JVM ve 17 Robolectric testi geçti. Varsayılan MedGemma, eski kurulumdan kalan modeller, görsel kodlayıcı seçimi, görünür denetimler, Düşünme tercihinin korunması ve otomatik seslendirme kontrol edildi.
+- Linux üzerinde paketle aynı Kotlin kodu ve masaüstü için derlenen JNI ile MedGemma → Huihui → MedGemma geçişleri denendi. Başkent sorusunda üç yanıt da Ankara’yı belirtti. MedGemma tek renkli örnek görseli kırmızı olarak tanıdı. Bu basit deneme tıbbi doğruluğu ölçmez.
+- Linux üzerinde eşzamanlı görüntü işleme sırasında yedek Türkçe ses kullanıldı. Tek başına çalıştırıldığında Ege ile 50.162 ses örneği üretildi. Bu test fiziksel Xiaomi 11T’de mikrofon, hoparlör veya hız ölçümü değildir.
+- [Android 11 emülatöründe](https://github.com/kaansavukduran/MedGemma-1.5-4B-Q4_K_M-APK/actions/runs/49161286310) internet kapalıyken Beta 9’dan yükseltme ve temiz kurulum geçti. Önceki sohbet ve tercihler, Huihui’ye geçiş, Düşünme anahtarı, ek menüsü, yeniden açılışta MedGemma seçimi kontrol edildi. Otomatik oynatma için yerleşik ilaç uyarısı kullanıldı. Tam model üretimi Linux üzerinde test edildi.
+- Mobil Chromium görünümünde Cloudflare sayfasından tek APK indirildi. Dosya adı, boyut ve SHA-256 özeti imzalanan paketle eşleşti. Üç ses örneği oynatıldı.
+
 ## 0.16.1-beta.9
 
 - Android 9+ ARM64, sürüm kodu 161. Tek APK 3.637.869.122 bayt. SHA-256 `e353757e7811548f0ba298db7a3f11cd4ffcc6b0e234dc1478c4ffca59184219`. Beta 8 ile aynı sertifika, APK v2 imzası, 16 KB hizalama, ZIP ve tüm model özetleri doğrulandı. Uygulamada internet izni yok.
