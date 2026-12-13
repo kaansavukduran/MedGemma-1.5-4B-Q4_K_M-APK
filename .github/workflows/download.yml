@@ -13,13 +13,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir signed
-          source_sha=c365f681a971b95607c4b9eb7e52c64d0edae8781d40d5862989021192239fc3
+          source_sha=b535d50231c061f2b54dcfddc54c58cc117411891a4bfc255ae41c182d0105b7
           for f in scripts/restore.py signed/base signed/layout.json; do
             curl -fsSL --retry 4 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$source_sha/$f" -o "${f#scripts/}"
           done
           python3 restore.py restore full.apk
-          echo '9654c691e2ee853cd9f3ad72a2e2202a5677c8f95e127880f86eb407dc30a20a  full.apk' | sha256sum -c -
+          echo 'e353757e7811548f0ba298db7a3f11cd4ffcc6b0e234dc1478c4ffca59184219  full.apk' | sha256sum -c -
           # GitHub limits each asset to 2 GiB. The public endpoint serves one signed APK.
           split -n 2 -d -a 1 full.apk origin-
           cat origin-0 origin-1 | cmp - full.apk
-          gh release upload v0.16.0-beta.9 --repo "$GITHUB_REPOSITORY" origin-0 origin-1
+          gh release upload v0.16.1-beta.9 --repo "$GITHUB_REPOSITORY" origin-0 origin-1
