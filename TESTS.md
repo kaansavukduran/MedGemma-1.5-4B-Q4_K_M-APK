@@ -1,5 +1,14 @@
 # Sağlık Dostum doğrulaması
 
+## 0.18.0-beta.11
+
+- Tek APK 3.969.932.022 bayt, sürüm kodu 180, Android 9+ ARM64. SHA-256 `e62db94a645f950f6b012d7440260111c7d3e358f002e3d1af5c8b8fd6c545a4`. Beta 10 ile aynı imza sertifikası, APK v2 imzası, 16 KB hizalama, ZIP ve tüm model özetleri doğrulandı. İnternet izni yok.
+- Metin ve görsel bileşenlerinde GGUF üstbilgisi `Gemma-3-4B-It` olarak denetlendi. Paket içinde önceki MedGemma ağırlıkları bulunmuyor. Dosya boyutları ve özetleri [sabitlenmiş sürüm](https://huggingface.co/unsloth/gemma-3-4b-it-GGUF/tree/5a3566e716d80f709ed7b79817eaf7733d2a1fce) ile eşleşti.
+- 19 JVM ve 17 Robolectric testi geçti. Eski modele ait iki dosyanın kaldırılması, diğer modellerin ve sohbet dosyasının korunması, varsayılan model, görsel kodlayıcı, ayarlar ve seslendirme denetlendi.
+- Linux üzerinde aynı Kotlin ve masaüstü JNI ile Gemma 3 → Huihui → Gemma 3 geçişleri denendi. Basit başkent sorusunda Ankara, düz kırmızı görselde kırmızı yanıtları alındı. Gemma 3 yanıtı Ege ile 50.162 ses örneğine dönüştürüldü. Bu deneme tıbbi doğruluğu ölçmez. Xiaomi 11T üzerinde hız, mikrofon ve hoparlör test edilmedi.
+- [Android 11 emülatörü](https://github.com/kaansavukduran/MedGemma-1.5-4B-Q4_K_M-APK/actions/runs/49164605979) ağ kapalıyken Beta 10 üzerinden güncellemeyi ve sıfırdan kurulumu geçti. Gemma 3 4B’nin seçilmesi, yeniden açılış, eski sohbet, ek menüsü ve sesli okuma tercihi doğrulandı. Otomatik oynatma denemesinde yerleşik ilaç uyarısı kullanıldı. Gerçek model yanıtları Linux’ta test edildi.
+- Herkese açık Cloudflare sayfasındaki düğmeden mobil Chromium görünümünde tek APK indirildi. Dosya adı, boyut ve SHA-256 özeti imzalı paketle eşleşti. Üç ses örneği oynatıldı.
+
 ## 0.17.0-beta.10
 
 - Tek APK 3.969.936.090 bayt, sürüm kodu 170, Android 9+ ARM64. SHA-256 `7ae493699646eb0a61a44d2b90a12b5db776aa7d198ad2a47cf9e93c98385888`. Beta 9 ile aynı imza sertifikası, APK v2 imzası, 16 KB hizalama, ZIP ve model özetleri doğrulandı. İnternet izni yok.
