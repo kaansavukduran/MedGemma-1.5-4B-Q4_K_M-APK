@@ -15,7 +15,7 @@ def wait(label, seconds=60, checked=None):
             continue
         nodes=list(xml.fromstring(adb('cat','/sdcard/screen.xml')).iter('node'))
         labels=[n.get('text') for n in nodes if n.get('text')]
-        print(labels,flush=True)
+        print(labels,[(n.get('content-desc'),n.get('checked'),n.get('bounds')) for n in nodes if n.get('checkable')=='true'],flush=True)
         assert not any('dosyasını seç' in t for t in labels)
         for n in sorted(nodes, key=lambda node: node.get('content-desc')!=label):
             if label in (n.get('text') or '').splitlines() or n.get('class')==label or n.get('content-desc')==label:
@@ -41,11 +41,17 @@ adb('input','tap',*wait('android.widget.EditText'))
 adb('input','text','Kac%smg')
 adb('input','tap',*wait('Gönder'))
 wait('Tekrar dinle')
-print("Beta 5 saved a turn, upgrading without uninstall",flush=True)
-subprocess.run(['adb','install','-r','Saglik-Dostum-0.13.1-beta.6-arm64-v8a.apk'],check=True)
-assert 'versionName=0.13.1-beta.6' in adb('dumpsys','package',pkg)
+print("Beta 6 saved a turn, upgrading without uninstall",flush=True)
+subprocess.run(['adb','install','-r','Saglik-Dostum-0.14.0-beta.7-arm64-v8a.apk'],check=True)
+assert 'versionName=0.14.0-beta.7' in adb('dumpsys','package',pkg)
 launch()
-wait('Konuş',150)
+wait('Konuş',180)
+adb('input','tap',*wait('Ekle'))
+for option in ('Fotoğraf çek','Galeriden seç','Dosya seç'):
+    wait(option)
+adb('input','tap',*wait('Vazgeç'))
+wait('Konuş')
+print('Attachment actions accessible offline',flush=True)
 wait('Sesli oku',checked=False)
 adb('input','tap',*wait('Düşünme',checked=False))
 wait('Düşünme',checked=True)

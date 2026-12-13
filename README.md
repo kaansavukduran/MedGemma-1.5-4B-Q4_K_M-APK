@@ -1,8 +1,8 @@
 # Sağlık Dostum
 
-## [⬇ Sağlık Dostum APK’yı indir · 1,91 GB](https://saglik-dostum-apk.pages.dev/)
+## [⬇ Sağlık Dostum APK’yı indir · 2,58 GB](https://saglik-dostum-apk.pages.dev/)
 
-**Android · 0.13.1 Beta 6**
+**Android · 0.14.0 Beta 7**
 
 Sayfada **APK’yı indir** düğmesine dokunun. Tek dosyada Qwen3.5 2B, Türkçe konuşma tanıma ve Türkçe yapay sesler bulunur. GitHub hesabı gerekmez.
 
@@ -10,6 +10,9 @@ Sayfada **APK’yı indir** düğmesine dokunun. Tek dosyada Qwen3.5 2B, Türkç
 
 Xiaomi 11T için çevrimdışı Türkçe sesli ve yazılı yardımcı. Önceki sürümü kaldırmadan yeni APK’yı açıp **Güncelle** seçeneğine dokunun.
 
+- Yazı alanının solundaki **+** düğmesine dokunun. **Fotoğraf çek**, **Galeriden seç** veya **Dosya seç** ile tek bir ek seçin. Yeni bir ek seçerseniz öncekinin yerini alır. Göndermeden önce **Kaldır** ile vazgeçebilirsiniz.
+- **Gönder** düğmesine doğrudan basarsanız uygulama fotoğrafı anlatmayı veya metni özetlemeyi dener. Kendi sorunuzu yazabilir veya alanın sağındaki mikrofonla sorabilirsiniz. Görseli incelemek daha uzun sürebilir.
+- Fotoğraflar ve şifresiz PDF dosyaları en fazla 20 MB olabilir. PDF’de **Önceki** ve **Sonraki** ile tek sayfa seçilir. Küçük yazılar yanlış okunabilir. Kısa UTF-8 TXT dosyaları en fazla 1.600 bayt olabilir. Tıbbi görüntüleri yorumlamak veya tanı koymak için kullanmayın.
 - **Konuş** düğmesine dokunun. Konuşurken ses seviyesi ve geçici metin görünür. Kısa bir sessizlikten sonra uygulama sorunun tamamını tekrar çözümler. Taslak değişebilir.
 - **Sorunuzu yazın** alanına dokunup yazın ve **Gönder** düğmesine basın. Mikrofon izni gerekmez.
 - **Sorunuz** bölümünde yanlış duyulan metni **Düzelt** ile değiştirip tekrar gönderebilirsiniz.
@@ -24,14 +27,14 @@ Seslen yapay ses örnekleri · [Ege](docs/audio/ege.mp3) · [Serdar](docs/audio/
 
 ## Uygulama ekranları
 
-Android arayüz testindeki örnek metinlerle ana ekran, düşünme anahtarı ve geçmiş görünümü.
+Android arayüz testindeki örnek metinlerle ana ekran, ek önizlemesi ve geçmiş görünümü.
 
-<img src="docs/screens/talk.png" width="30%" alt="Konuşma ve yazı alanı"> <img src="docs/screens/thinking.png" width="30%" alt="Düşünme açık"> <img src="docs/screens/history.png" width="30%" alt="Geçmiş">
+<img src="docs/screens/talk.png" width="30%" alt="Konuşma ve yazı alanı"> <img src="docs/screens/attachment.png" width="30%" alt="Metin dosyası önizlemesi"> <img src="docs/screens/history.png" width="30%" alt="Geçmiş">
 
 ## İlk kurulum
 
-1. İndirmeden önce yaklaşık 8 GB boş alan ayırın. Android’in geçici kurulum alanı ihtiyacı cihaza göre değişebilir.
-2. **Saglik-Dostum-0.13.1-beta.6-arm64-v8a.apk** dosyasını indirin ve Android’de açıp **Yükle** veya **Güncelle** seçeneğine dokunun. Android kurulum izni isterse yalnızca kullandığınız dosya yöneticisine geçici izin verin. Güvenlik taramasını kapatmayın. Kurulum bitince geçici izni geri alın.
+1. İndirmeden önce yaklaşık 9 GB boş alan ayırın. Android’in geçici kurulum alanı ihtiyacı cihaza göre değişebilir.
+2. **Saglik-Dostum-0.14.0-beta.7-arm64-v8a.apk** dosyasını indirin ve Android’de açıp **Yükle** veya **Güncelle** seçeneğine dokunun. Android kurulum izni isterse yalnızca kullandığınız dosya yöneticisine geçici izin verin. Güvenlik taramasını kapatmayın. Kurulum bitince geçici izni geri alın.
 3. **Sağlık Dostum** uygulamasını açın. [Kullanım koşullarını](https://developers.google.com/health-ai-developer-foundations/terms) okuyun. Kabul ediyorsanız **Kabul et ve başla** seçeneğine dokunun. Hazırlık otomatik tamamlanır. İlk kez **Konuş** düğmesine dokunduğunuzda mikrofon için **Uygulamayı kullanırken** seçeneğini seçin.
 4. **Konuş** düğmesine bir defa dokunun, kısa sesten sonra “Uyku neden önemlidir?” diye sorun ve bekleyin. Yanıt otomatik okunur. **Durdur** ve **Tekrar dinle** ses kontrolleridir. Ayarlar için sağ üstteki ayar simgesine dokunun.
 
@@ -39,13 +42,15 @@ APK başka bir cihazdan kabloyla aktarılabilir. İlk açılış dahil internet 
 
 ## Paketin içeriği
 
-Canlı taslak için Vosk Türkçe küçük model paket içinde gelir. Taslak yapay zekâya gönderilmez. Soruyu Whisper Base yeniden çözümler. Unsloth Qwen3.5 2B Q4_K_M, Whisper Base, Seslen ve DFKI ses modelleri ilk açılışta cihaz üzerinde SHA-256 ile denetlenir. Önceden içe aktarılmış ve doğrulanmış bileşenler korunur. Seslen açılamazsa DFKI, DFKI çalışamazsa eSpeak NG tr+m3 yedek sestir. Bu paket kişisel ve ticari olmayan kullanım içindir. Qwen3.5 genel amaçlıdır. Beta 5’ten geçerken yalnızca eski uygulama modelinin kopyası yeni model doğrulandıktan sonra kaldırılır.
+Canlı taslak için Vosk Türkçe küçük model paket içinde gelir. Taslak yapay zekâya gönderilmez. Soruyu Whisper Base yeniden çözümler. Unsloth Qwen3.5 2B Q4_K_M, F16 görsel kodlayıcı, Whisper Base, Seslen ve DFKI ses modelleri ilk açılışta cihaz üzerinde SHA-256 ile denetlenir. Önceden içe aktarılmış ve doğrulanmış bileşenler korunur. Seslen açılamazsa DFKI, DFKI çalışamazsa eSpeak NG tr+m3 yedek sestir. Bu paket kişisel ve ticari olmayan kullanım içindir. Qwen3.5 genel amaçlıdır. Beta 5’ten geçerken yalnızca eski uygulama modelinin kopyası yeni model doğrulandıktan sonra kaldırılır.
 
 ## Gizlilik
 
 Tamamlanan soru ve yanıtlar Beta 5’ten itibaren varsayılan olarak bu telefonda saklanır. Her mesaj çifti Android Keystore anahtarıyla AES-GCM kullanılarak şifrelenir. Uygulamaya erişebilen biri geçmişi açabilir. Yedekleme kapalıdır. Uygulama kaldırılırsa veya verileri temizlenirse geçmiş silinir. Eski sürümlerin kaydetmediği konuşmalar kurtarılamaz.
 
-**Geçmiş → Sil** ile bir sohbeti, **Tüm geçmişi sil** ile tüm sohbetleri kaldırabilirsiniz. **Ayarlar → Ses ve diğer ayarlar → Sohbetleri telefonda kaydet** seçeneğini kapatıp kaydederseniz yeni mesajlar kaydedilmez. Mevcut kayıtlar kalır. Uygulama arka plana geçtiğinde ekrandaki oturum temizlenir. Model devam eden sohbetin en fazla iki önceki uygun soru ve yanıtından kısa parçalar kullanır.
+**Geçmiş → Sil** ile bir sohbeti, **Tüm geçmişi sil** ile tüm sohbetleri kaldırabilirsiniz. **Ayarlar → Ses ve diğer ayarlar → Sohbetleri telefonda kaydet** seçeneğini kapatıp kaydederseniz yeni mesajlar kaydedilmez. Mevcut kayıtlar kalır. Kamera ve Android dosya seçici açıkken taslağınız korunur. Bunun dışında uygulama arka plana geçtiğinde ekrandaki oturum temizlenir. Model devam eden sohbetin en fazla iki önceki uygun soru ve yanıtından kısa parçalar kullanır.
+
+Ekler sohbet arşivine kopyalanmaz. Arşivde ekin türü, soru ve yanıtta yer alan bilgiler kalabilir. Yeni bir soru için eki yeniden seçin. Görsel ve PDF önizlemesi hazırlanırken uygulamanın özel önbelleğinde geçici bir kopya kullanılır. Harici kamera ve dosya seçici kendi gizlilik ayarlarına tabidir.
 
 Mikrofon yalnızca siz dokunduğunuzda açılır. Uygulama ses kaydı ve yarım taslakları diske yazmaz. İnternet izni yoktur. Android klavyesinin ve erişilebilirlik hizmetlerinin kendi gizlilik ayarları geçerlidir.
 
@@ -68,6 +73,7 @@ Gradle yalnızca uygulama tabanını üretir. Tam paket için Python 3.11+, SD_K
 ```bash
 env -u SD_KEYSTORE -u SD_PASSWORD ./gradlew assembleRelease
 curl -fL https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf -o qwen35.gguf
+curl -fL https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/mmproj-F16.gguf -o mmproj.gguf
 curl -fL https://huggingface.co/rhasspy/piper-voices/resolve/787e2bde51f316fdd6727dbe37b765f37c766413/tr/tr_TR/dfki/medium/tr_TR-dfki-medium.onnx -o dfki.onnx
 bash scripts/bundle.sh app/build/outputs/apk/release/app-release-unsigned.apk qwen35.gguf dfki.onnx full.apk
 bash scripts/check-apk.sh full.apk

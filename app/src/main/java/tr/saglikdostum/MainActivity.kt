@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity() {
     }
     override fun onStop() {
         unregisterReceiver(noisy)
-        if(!isChangingConfigurations) session.leave()
+        if(!isChangingConfigurations && !session.picking) session.leave()
         super.onStop()
     }
     override fun onCreate(savedInstanceState: Bundle?) {

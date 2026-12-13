@@ -209,4 +209,121 @@ class ScreenTest {
         control.assertIsOn().performClick().assertIsOff()
         rule.runOnIdle { Assert.assertFalse(Session(s.getApplication()).thinking) }
     }
+
+    private fun registerProvider() {
+        // Each test has a new application cache root. Rebind the real manifest provider.
+        val context=rule.activity
+        val authority=context.packageName+".camera"
+        val info=context.packageManager.resolveContentProvider(authority,android.content.pm.PackageManager.GET_META_DATA)!!
+        org.robolectric.Robolectric.buildContentProvider(androidx.core.content.FileProvider::class.java).create(info)
+        val map=org.robolectric.Shadows.shadowOf(android.webkit.MimeTypeMap.getSingleton())
+        map.addExtensionMimeTypeMapping("jpg","image/jpeg")
+        map.addExtensionMimeTypeMapping("txt","text/plain")
+        map.addExtensionMimeTypeMapping("pdf","application/pdf")
+    }
+
+    private fun drain(s:Session) {
+        for(i in 1..100) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            if(rule.runOnIdle { !s.active }) return
+            Thread.sleep(20)
+        }
+        Assert.fail("Session busy")
+    }
+
+    @Test fun attachmentMenuAndPhoto() {
+        val s=prepared()
+        rule.onNodeWithContentDescription("Ekle").performClick()
+        for(name in listOf("Fotoğraf çek","Galeriden seç","Dosya seç")) rule.onNodeWithText(name).assertIsDisplayed()
+        rule.onNodeWithText("Vazgeç").performClick()
+        rule.runOnIdle { s.draft="Yanlış mı?";s.picking=true }
+        rule.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+        rule.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+        rule.runOnIdle { s.attach(null);Assert.assertEquals("Yanlış mı?",s.draft);s.draft="" }
+        val context=rule.activity
+        val photo=Attachments.capture(context)
+        photo.parentFile!!.mkdirs()
+        val bitmap=Bitmap.createBitmap(1536,1024,Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(android.graphics.Color.RED)
+        photo.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG,95,it) }
+        registerProvider()
+        val uri=androidx.core.content.FileProvider.getUriForFile(context,context.packageName+".camera",photo)
+        rule.runOnIdle { s.attach(uri,camera=true) }
+        drain(s)
+        rule.runOnIdle {
+            Assert.assertFalse(photo.exists())
+            val rgb=requireNotNull(s.attachment?.image(context)) { s.notice }
+            Assert.assertEquals(768,rgb.width)
+            Assert.assertEquals(512,rgb.height)
+            Assert.assertTrue((rgb.rgb[0].toInt() and 255)>245)
+        }
+        rule.onNodeWithContentDescription("Sesle sor").assertIsDisplayed()
+        rule.onNodeWithText("Gönder").assertIsEnabled()
+        rule.onNodeWithText("Kaldır").performClick()
+        rule.onNodeWithText("Konuş").assertIsDisplayed()
+    }
+
+    @Test fun shortTextAttachmentAndSafety() {
+        val s=prepared()
+        val context=rule.activity
+        val note=File(Attachments.capture(context).parentFile!!,"not.txt")
+        note.parentFile!!.mkdirs()
+        note.writeText("Bugün saat üçte aile hekiminde randevum var.")
+        registerProvider()
+        val uri=androidx.core.content.FileProvider.getUriForFile(context,context.packageName+".camera",note)
+        rule.runOnIdle { s.attach(uri) }
+        drain(s)
+        rule.runOnIdle { Assert.assertEquals(s.notice,note.readText(),s.attachment?.text) }
+        shot("attachment")
+        rule.onNodeWithText("Metin dosyası").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Sesli oku").performClick()
+        rule.onNode(hasSetTextAction()).performTextInput("Kaç mg almalıyım?")
+        rule.onNodeWithText("Gönder").performClick()
+        drain(s)
+        rule.runOnIdle {
+            Assert.assertEquals(Answers.medicine,s.answer)
+            Assert.assertEquals("[Metin dosyası]\nKaç mg almalıyım?",s.question)
+            Assert.assertNull(s.attachment)
+        }
+        rule.onNodeWithText(Answers.medicine).assertIsDisplayed()
+        note.writeText("a".repeat(1601))
+        rule.runOnIdle { s.draft="Koru";s.attach(uri) }
+        drain(s)
+        rule.runOnIdle {
+            Assert.assertTrue(s.notice.contains("1.600"))
+            Assert.assertEquals("Koru",s.draft)
+            Assert.assertNull(s.attachment)
+        }
+        note.delete()
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk=[35],qualifiers="tr-rTR-w360dp-h800dp-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class PagePreviewTest {
+    @get:Rule val rule=androidx.compose.ui.test.junit4.createComposeRule()
+
+    @Test fun pdfPageControls() {
+        // The JVM has no native Android PDF renderer. Test navigation with two sample pages.
+        val page=androidx.compose.runtime.mutableIntStateOf(0)
+        val uri=android.net.Uri.parse("content://example/pages.pdf")
+        val bitmap=Bitmap.createBitmap(400,600,Bitmap.Config.ARGB_8888)
+        var removed=false
+        rule.setContent {
+            androidx.compose.foundation.layout.Column {
+                AttachmentPreview(Attachment(bitmap,pdf=uri,page=page.intValue,count=2),
+                    { removed=true },{ page.intValue=it })
+            }
+        }
+        rule.onNodeWithText("PDF · 1 / 2").assertIsDisplayed()
+        rule.onNodeWithText("Önceki").assertIsNotEnabled()
+        rule.onNodeWithText("Sonraki").performClick()
+        rule.onNodeWithText("PDF · 2 / 2").assertIsDisplayed()
+        rule.onNodeWithText("Sonraki").assertIsNotEnabled()
+        rule.onNodeWithText("Önceki").performClick()
+        rule.onNodeWithText("PDF · 1 / 2").assertIsDisplayed()
+        rule.onNodeWithText("Kaldır").performClick()
+        rule.runOnIdle { Assert.assertTrue(removed) }
+    }
 }

@@ -49,6 +49,7 @@ class Session(private val app:Application):AndroidViewModel(app) {
     fun back() { archive=false;saved=emptyList();notice="";loading=false }
     fun restore(chat:Chat) {
         back()
+        draft="";attachment=null
         thread=chat.id
         prior=chat.turns.dropLast(1)
         val recent=chat.turns.last()
@@ -103,9 +104,44 @@ class Session(private val app:Application):AndroidViewModel(app) {
         prefs.edit().putBoolean("autoRead",autoRead).apply()
         if(!autoRead && mode==Mode.PLAY) stop()
     }
+    internal var attachment by mutableStateOf<Attachment?>(null)
+        private set
+    var picking=false
+    var reading by mutableStateOf(false)
+        private set
+    fun detach() {
+        if(active) return
+        attachment=null
+        notice=""
+    }
+    fun attach(uri:android.net.Uri?,page:Int=0,camera:Boolean=false) {
+        picking=false
+        if(uri==null) {
+            if(camera) Attachments.capture(app).delete()
+            return
+        }
+        val request=++id
+        reading=true
+        notice=""
+        executor.execute {
+            var error="Dosya açılamadı. Fotoğraf, şifresiz PDF veya UTF-8 TXT seçin."
+            val item=try { Attachments.read(app,uri,page) }
+                catch(e:AttachmentError) { error=e.reason;null }
+                catch(_:Exception) { null }
+                catch(_:OutOfMemoryError) { error="Bellek yetmedi. Daha küçük bir görsel seçin.";null }
+                finally { if(camera) Attachments.capture(app).delete() }
+            ui.post {
+                if(request==id) {
+                    reading=false
+                    if(item!=null) attachment=item else notice=error
+                }
+            }
+        }
+    }
     fun send() {
-        if(draft.isBlank() || draft.length>650 || active) return
-        begin(typed=draft.trim())
+        if(draft.length>650 || active) return
+        val input=draft.trim().ifEmpty { attachment?.suggestion ?: return }
+        begin(typed=input)
     }
     var replay by mutableStateOf(false)
     var accepted by mutableStateOf(prefs.getBoolean("setupAccepted",prefs.getBoolean("hai20241115",false)))
@@ -118,7 +154,7 @@ class Session(private val app:Application):AndroidViewModel(app) {
     var limit by mutableIntStateOf(prefs.getInt("limit",3))
     var low by mutableStateOf(prefs.getBoolean("low",false))
     var latency by mutableLongStateOf(0)
-    val active get()=working
+    val active get()=working || reading
     fun save() {
         prefs.edit().putInt("speed",speed).putInt("pause",pause).putInt("limit",limit)
             .putString("speaker",speaker.name).putBoolean("keep",keep).putBoolean("low",low).putBoolean("done",hasModel).apply()
@@ -127,7 +163,7 @@ class Session(private val app:Application):AndroidViewModel(app) {
     }
     fun openSetup() { stop(); setup=true;notice="" }
     fun forget() {
-        stop();back();prior=emptyList();current=null;thread=java.util.UUID.randomUUID().toString();replay=false;question="";answer="";draft=""
+        stop();back();attachment=null;prior=emptyList();current=null;thread=java.util.UUID.randomUUID().toString();replay=false;question="";answer="";draft=""
         executor.execute { last="";clearPcm();history.clear() }
     }
     fun leave() {
@@ -136,6 +172,7 @@ class Session(private val app:Application):AndroidViewModel(app) {
     }
     fun stop() {
         id++
+        reading=false
         if(working) {
             working=false
             out.stop()
@@ -185,7 +222,7 @@ class Session(private val app:Application):AndroidViewModel(app) {
         mode=Mode.READY
     }
     fun begin(test:Boolean=false,again:Boolean=false,typed:String?=null) {
-        if(!accepted || !hasModel || working || progress>=0) return
+        if(!accepted || !hasModel || active || progress>=0) return
         val voiceInput=!again && !test && typed==null
         val audible=audio.getStreamVolume(AudioManager.STREAM_MUSIC)>0
         if(!audible && (test || again)) {
@@ -199,13 +236,14 @@ class Session(private val app:Application):AndroidViewModel(app) {
             mode=Mode.RETRY;return
         }
         val read=focused && wantAudio
+        val file=if(test || again) null else attachment
         val turn=++id
         working=true
         started=SystemClock.elapsedRealtime()
         preview="";previewFailed=false;level=0f
         mode=when { test || again -> Mode.PLAY; voiceInput -> Mode.WAIT; else -> Mode.THINK }
         if(typed!=null) {
-            question=typed;answer="";draft="";replay=false
+            question=typed;answer="";if(file==null) draft="";replay=false
         }
         notice=if(test) "Ses deneniyor…" else ""
         val think=thinking
@@ -266,6 +304,7 @@ class Session(private val app:Application):AndroidViewModel(app) {
                         }
                         checkTurn()
                         val start=SystemClock.elapsedRealtime()
+                        val display=if(file==null) question else "[${file.label}]\n$question"
                         val canned=Answers.intercept(question)
                         if(typed==null && canned==Answers.retry) {
                             update { preview="";notice=Answers.retry;mode=Mode.RETRY }
@@ -275,14 +314,15 @@ class Session(private val app:Application):AndroidViewModel(app) {
                         update {
                             current?.let { prior=prior+it }
                             current=null
-                            this.question=question
+                            this.question=display
                             answer="";preview="";replay=false;mode=Mode.THINK
                         }
                         val answer=canned ?: run {
                             check(Llm.load(Model.QWEN.path(app).path))
                             checkTurn()
                             var shown=""
-                            val raw=Llm.generate(Answers.prompt(question,history,sentences),48+40*sentences,threads,think) { text ->
+                            val prompt=Answers.prompt(question,history,sentences,file!=null,file?.text)
+                            val raw=Llm.generate(prompt,48+40*sentences,threads,think,file?.image(app)) { text ->
                                 checkTurn()
                                 val partial=Answers.partial(text,sentences)
                                 if(partial!=shown) {
@@ -296,10 +336,10 @@ class Session(private val app:Application):AndroidViewModel(app) {
                         }
                         checkTurn()
                         if(canned==null && answer!=Answers.uncertain) {
-                            history.addLast(question to answer)
+                            history.addLast(display to answer)
                             while(history.size>2) history.removeFirst()
                         }
-                        val completed=Turn(System.currentTimeMillis(),question,answer)
+                        val completed=Turn(System.currentTimeMillis(),display,answer)
                         if(saveChat) {
                             try { store.append(chatId,completed) } catch(_:Exception) { saveError=true }
                         }
@@ -307,6 +347,7 @@ class Session(private val app:Application):AndroidViewModel(app) {
                         val elapsed=SystemClock.elapsedRealtime()-start
                         update {
                             current=completed;stream=""
+                            if(file!=null) { attachment=null;draft="" }
                             latency=elapsed;this.answer=answer;replay=true
                             if(read) mode=Mode.PLAY
                         }

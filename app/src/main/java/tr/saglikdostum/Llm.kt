@@ -18,7 +18,11 @@ object Llm {
 
     fun interface Sink { fun onBytes(data: ByteArray) }
 
-    fun generate(prompt: String, maxTokens: Int, threads: Int, thinking: Boolean, partial: ((String) -> Unit)?): String {
+    fun generate(prompt: String, maxTokens: Int, threads: Int, thinking: Boolean, partial: ((String) -> Unit)?): String =
+        generate(prompt,maxTokens,threads,thinking,null,partial)
+
+    class Image(val rgb:ByteArray,val width:Int,val height:Int,val projector:String)
+    fun generate(prompt:String,maxTokens:Int,threads:Int,thinking:Boolean,image:Image?,partial:((String)->Unit)?):String {
         if (prompt.isBlank() || prompt.length > 16384 || maxTokens <= 0) return ""
         val sink = partial?.let { emit -> Sink { bytes ->
             val text = try { bytes.decodeToString(throwOnInvalidSequence = true) }
@@ -26,7 +30,8 @@ object Llm {
                 finally { bytes.fill(0) }
             if (text != null) emit(text)
         } }
-        val utf8 = nativeGenerate(prompt.toByteArray(Charsets.UTF_8), maxTokens, threads, thinking, sink) ?: return ""
+        val utf8 = nativeGenerate(prompt.toByteArray(Charsets.UTF_8), maxTokens, threads, thinking, sink,
+            image?.rgb,image?.width ?: 0,image?.height ?: 0,image?.projector?.toByteArray()) ?: return ""
         return try {
             utf8.decodeToString(throwOnInvalidSequence = true).trim()
         } catch (_: CharacterCodingException) {
@@ -37,7 +42,7 @@ object Llm {
     }
 
     private external fun nativeLoad(path: ByteArray): Boolean
-    private external fun nativeGenerate(prompt: ByteArray, maxTokens: Int, threads: Int, thinking: Boolean, sink: Sink?): ByteArray?
+    private external fun nativeGenerate(prompt: ByteArray, maxTokens: Int, threads: Int, thinking: Boolean, sink: Sink?, rgb:ByteArray?, width:Int, height:Int, projector:ByteArray?): ByteArray?
     external fun cancel()
     external fun close()
 }

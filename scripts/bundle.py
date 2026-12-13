@@ -5,6 +5,7 @@ from pathlib import Path
 zipfile.ZIP64_LIMIT = (1 << 32) - 1
 parts = 128 * 1024**2
 weights = {
+    'mmproj.gguf': (668227264, '7035e9cb8d7c6a9681d07eef9a364783e86ea4cd73faab2eabb4f43a101830c7'),
     'ses.onnx': (247289667, '35e02cb65cf5b3007d84c0d9e21f8f1d424430521a3f8328c2e8037a5c111eea'),
     'metin.onnx': (78259392, 'f89d8a62c4274788105badcdbecf170a2a91a308f4cf3774beff550b85c2548c'),
     'qwen35.gguf': (1280835840, 'aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223'),
@@ -39,6 +40,7 @@ if __name__ == '__main__':
     shutil.copyfile(base, dest)
     with zipfile.ZipFile(dest, 'a', allowZip64=False) as apk:
         append(apk, 'qwen35.gguf', model)
+        append(apk, 'mmproj.gguf', model.parent/'mmproj.gguf')
         append(apk, 'dfki.onnx', voice)
         append(apk, 'metin.onnx', Path(os.environ['SESLEN_DIR'])/'metin.onnx')
         append(apk, 'ses.onnx', Path(os.environ['SESLEN_DIR'])/'ses.onnx')

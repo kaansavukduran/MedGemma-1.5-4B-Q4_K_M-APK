@@ -1,5 +1,6 @@
 #include <jni.h>
 #include <llama.h>
+#include <mtmd-helper.h>
 #include <algorithm>
 #include <atomic>
 #include <cstdint>
@@ -41,7 +42,8 @@ std::string readBytes(JNIEnv *env, jbyteArray data, int limit) {
 
 // The wrapping application authenticates the GGUF by SHA-256 before calling load.
 // Keep the mmap across requests, but no conversation history or KV cache between turns.
-std::string infer(JNIEnv *env, jobject sink, const std::string &prompt, int maxTokens, int threads, bool thinking) {
+std::string infer(JNIEnv *env, jobject sink, const std::string &prompt, int maxTokens, int threads, bool thinking,
+                  jbyteArray rgb, int width, int height, const std::string &projector) {
     if (!model || prompt.empty() || maxTokens <= 0) return {};
     const auto *vocab = llama_model_get_vocab(model.get());
     // Qwen3.5 ChatML. Dictated or pasted text must not introduce control tokens.
@@ -56,13 +58,39 @@ std::string infer(JNIEnv *env, jobject sink, const std::string &prompt, int maxT
     };
     // Answers.prompt supplies one trusted line of instructions before the user message.
     const auto split = prompt.find('\n');
-    if (split != std::string::npos &&
-        (!append("<|im_start|>system\n",true) || !append(prompt.substr(0,split),false) ||
-         !append("<|im_end|>\n",true))) return {};
-    if (!append("<|im_start|>user\n", true) ||
-        !append(split == std::string::npos ? prompt : prompt.substr(split+1), false) ||
-        !append("<|im_end|>\n<|im_start|>assistant\n", true) ||
-        !append(thinking ? "<think>\n" : "<think>\n\n</think>\n\n", true)) return {};
+    const std::string system = split == std::string::npos ? "" :
+        "<|im_start|>system\n" + prompt.substr(0,split) + "<|im_end|>\n";
+    const auto user = split == std::string::npos ? prompt : prompt.substr(split+1);
+    const auto prefix = system + "<|im_start|>user\n";
+    const std::string suffix = std::string("<|im_end|>\n<|im_start|>assistant\n") +
+        (thinking ? "<think>\n" : "<think>\n\n</think>\n\n");
+    std::unique_ptr<mtmd_context, decltype(&mtmd_free)> vision(nullptr, mtmd_free);
+    std::unique_ptr<mtmd_input_chunks, decltype(&mtmd_input_chunks_free)> chunks(nullptr, mtmd_input_chunks_free);
+    if (rgb) {
+        if (width < 1 || height < 1 || width > 768 || height > 768 ||
+            env->GetArrayLength(rgb) != width*height*3 || projector.empty()) return {};
+        auto config = mtmd_context_params_default();
+        config.use_gpu = config.print_timings = config.warmup = false;
+        config.n_threads = std::clamp(threads, 1, 6);
+        config.image_min_tokens = 64;
+        config.image_max_tokens = 384;
+        vision.reset(mtmd_init_from_file(projector.c_str(), model.get(), config));
+        if (!vision || !mtmd_support_vision(vision.get()) || interrupted(nullptr)) return {};
+        std::vector<unsigned char> pixels(width*height*3);
+        env->GetByteArrayRegion(rgb,0,pixels.size(),reinterpret_cast<jbyte *>(pixels.data()));
+        if (env->ExceptionCheck()) return {};
+        std::unique_ptr<mtmd_bitmap, decltype(&mtmd_bitmap_free)> bitmap(
+            mtmd_bitmap_init(width,height,pixels.data()),mtmd_bitmap_free);
+        const auto *image = bitmap.get();
+        chunks.reset(mtmd_input_chunks_init());
+        // mtmd parses all special tokens together. Escape user and history delimiters.
+        auto safe = user;
+        std::replace(safe.begin(),safe.end(),'<',' ');
+        const auto content = prefix + mtmd_default_marker() + "\n" + safe + suffix;
+        mtmd_input_text text{content.c_str(),false,true};
+        if (!image || !chunks || mtmd_tokenize(vision.get(),chunks.get(),&text,&image,1)) return {};
+        used = static_cast<int>(mtmd_helper_get_n_tokens(chunks.get()));
+    } else if (!append(prefix,true) || !append(user,false) || !append(suffix,true)) return {};
 
     llama_token closeTag, openTag;
     if (llama_tokenize(vocab,"</think>",8,&closeTag,1,false,true)!=1 ||
@@ -81,7 +109,13 @@ std::string infer(JNIEnv *env, jobject sink, const std::string &prompt, int maxT
     params.no_perf = true;
     Context ctx{llama_init_from_model(model.get(), params), llama_free};
     if (!ctx) return {};
-    for (int offset = 0; offset < used; offset += kBatch) {
+    if (vision) {
+        llama_pos past = 0;
+        if (interrupted(nullptr) ||
+            mtmd_helper_eval_chunks(vision.get(),ctx.get(),chunks.get(),0,0,kBatch,true,&past)) return {};
+        chunks.reset();
+        vision.reset();
+    } else for (int offset = 0; offset < used; offset += kBatch) {
         auto batch = llama_batch_get_one(input.data() + offset, std::min(used - offset, kBatch));
         if (interrupted(nullptr) || llama_decode(ctx.get(), batch) != 0) return {};
     }
@@ -158,6 +192,7 @@ Java_tr_saglikdostum_Llm_nativeLoad(JNIEnv *env, jobject, jbyteArray bytes) {
         if (model && loadedPath == path) return JNI_TRUE;
         std::call_once(backend, [] {
             llama_log_set(silence, nullptr);
+            mtmd_helper_log_set(silence, nullptr);
             llama_backend_init();
         });
         model.reset();
@@ -182,11 +217,13 @@ Java_tr_saglikdostum_Llm_nativeLoad(JNIEnv *env, jobject, jbyteArray bytes) {
 }
 
 extern "C" JNIEXPORT jbyteArray JNICALL
-Java_tr_saglikdostum_Llm_nativeGenerate(JNIEnv *env, jobject, jbyteArray bytes, jint maximum, jint threads, jboolean thinking, jobject sink) {
+Java_tr_saglikdostum_Llm_nativeGenerate(JNIEnv *env, jobject, jbyteArray bytes, jint maximum, jint threads, jboolean thinking, jobject sink,
+                                        jbyteArray rgb, jint width, jint height, jbyteArray projector) {
     try {
         std::lock_guard<std::mutex> lock(gate);
         stop.store(false);
-        auto answer = infer(env, sink, readBytes(env, bytes, 65536), maximum, threads, thinking == JNI_TRUE);
+        auto answer = infer(env, sink, readBytes(env, bytes, 65536), maximum, threads, thinking == JNI_TRUE,
+                            rgb, width, height, readBytes(env,projector,4096));
         if (answer.empty() || interrupted(nullptr)) return nullptr;
         auto data = env->NewByteArray(static_cast<jsize>(answer.size()));
         if (data) env->SetByteArrayRegion(data, 0, static_cast<jsize>(answer.size()),

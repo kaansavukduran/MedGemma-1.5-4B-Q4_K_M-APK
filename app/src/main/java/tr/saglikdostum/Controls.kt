@@ -121,6 +121,7 @@ private fun Status(s:Session) {
         Mode.DECODE -> "Yazıya çeviriyorum"
         Mode.THINK -> when {
             s.stream.isNotEmpty() -> "Yazıyorum…"
+            s.attachment!=null -> "Eki inceliyorum…"
             s.thinking -> "Düşünüyorum…"
             else -> "Yanıt hazırlıyorum"
         }
@@ -152,15 +153,16 @@ fun TalkScreen(s:Session, listen:()->Unit) {
     val listening=s.mode==Mode.RECORD || s.mode==Mode.WAIT
     val transcribing=listening || s.mode==Mode.DECODE
     val busy=transcribing || s.mode==Mode.THINK || s.mode==Mode.PLAY
+    val file=s.attachment
     val writing=s.draft.isNotEmpty()
     fun dismiss() { focus.clearFocus();keyboard?.hide() }
     fun send() {
-        if(s.draft.isNotBlank() && s.draft.length<=650 && !s.active) {
+        if((s.draft.isNotBlank() || file!=null) && s.draft.length<=650 && !s.active) {
             dismiss()
             s.send()
         }
     }
-    LaunchedEffect(s.preview,s.question,s.answer,transcribing) {
+    LaunchedEffect(s.preview,s.question,s.answer,transcribing,file) {
         scroll.scrollTo(if(transcribing && s.preview.isNotEmpty()) scroll.maxValue else 0)
     }
     Column(Modifier.fillMaxSize().imePadding().padding(horizontal=19.dp,vertical=8.dp),
@@ -169,10 +171,10 @@ fun TalkScreen(s:Session, listen:()->Unit) {
             Image(painterResource(R.drawable.icon),null,Modifier.size(34.dp))
             Spacer(Modifier.width(5.dp))
             Label("Sağlık Dostum",18,White,true,modifier=Modifier.weight(1f))
-            TextButton(onClick={ dismiss();s.openArchive() },enabled=!busy) {
+            TextButton(onClick={ dismiss();s.openArchive() },enabled=!busy && !s.reading) {
                 Label("Geçmiş",17,if(busy) Muted else Accent,true)
             }
-            IconButton(onClick={ dismiss();s.openSetup() },enabled=!busy,modifier=Modifier.semantics { contentDescription="Ayarlar" }) {
+            IconButton(onClick={ dismiss();s.openSetup() },enabled=!busy && !s.reading,modifier=Modifier.semantics { contentDescription="Ayarlar" }) {
                 Canvas(Modifier.size(25.dp)) {
                     val stroke=2.dp.toPx()
                     listOf(0.32f,0.7f,0.43f).forEachIndexed { n,x ->
@@ -191,6 +193,11 @@ fun TalkScreen(s:Session, listen:()->Unit) {
             horizontalAlignment=Alignment.CenterHorizontally,
             verticalArrangement=if(transcribing || s.question.isEmpty()) Arrangement.Center else Arrangement.Top) {
             when {
+                s.reading -> {
+                    CircularProgressIndicator(color=Accent)
+                    Label("Ek hazırlanıyor…",18,Muted)
+                }
+                !busy && file!=null -> AttachmentPreview(file,s::detach) { s.attach(file.pdf,it) }
                 transcribing -> {
                     if(listening) Meter(s.level)
                     Spacer(Modifier.height(16.dp))
@@ -219,7 +226,7 @@ fun TalkScreen(s:Session, listen:()->Unit) {
                     Column(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(16.dp)).padding(horizontal=16.dp,vertical=12.dp)) {
                         Row(verticalAlignment=Alignment.CenterVertically) {
                             Label("Sorunuz",16,Muted,true,modifier=Modifier.weight(1f))
-                            if(!writing && s.question.length<=650) TextButton(onClick={
+                            if(!writing && !s.question.startsWith("[") && s.question.length<=650) TextButton(onClick={
                                 val original=s.question
                                 s.stop()
                                 s.draft=original
@@ -258,18 +265,22 @@ fun TalkScreen(s:Session, listen:()->Unit) {
                 QuickSwitch("Düşünme",if(s.thinking) "Açık" else "Kapalı",s.thinking,s::toggleThinking)
                 QuickSwitch("Sesli oku","Yapay ses · ${s.speaker.label}",s.autoRead,s::toggleRead)
             }
-            OutlinedTextField(value=s.draft,onValueChange={s.draft=it},modifier=Modifier.fillMaxWidth().focusRequester(request),
+            OutlinedTextField(leadingIcon={ AttachmentButton(s,::dismiss) },value=s.draft,onValueChange={s.draft=it},modifier=Modifier.fillMaxWidth().focusRequester(request),
                 textStyle=TextStyle(fontFamily=Noto,fontSize=20.sp,lineHeight=28.sp,color=White),
                 placeholder={ Label("Sorunuzu yazın",18,Muted) },maxLines=3,
                 keyboardOptions=KeyboardOptions(capitalization=KeyboardCapitalization.Sentences,autoCorrectEnabled=false,imeAction=ImeAction.Send),
                 keyboardActions=KeyboardActions(onSend={send()}),isError=s.draft.length>650,
                 shape=RoundedCornerShape(15.dp),
                 colors=OutlinedTextFieldDefaults.colors(unfocusedContainerColor=Panel,focusedContainerColor=Panel,unfocusedBorderColor=Color(0xff717581)),
-                trailingIcon=if(writing) {{ IconButton(onClick={s.draft=""},modifier=Modifier.semantics{contentDescription="Yazıyı temizle"}) {Label("×",26,White)} }} else null)
+                trailingIcon=if(writing) {{ IconButton(onClick={s.draft=""},modifier=Modifier.semantics{contentDescription="Yazıyı temizle"}) {Label("×",26,White)} }} else if(file!=null) {{
+                    IconButton(onClick={ dismiss();listen() },enabled=!s.reading,modifier=Modifier.semantics { contentDescription="Sesle sor" }) {
+                        SoundSymbol(Mode.READY,Modifier.size(28.dp))
+                    }
+                }} else null)
             if(s.draft.length>650) Label("En fazla 650 karakter yazabilirsiniz.",16,Accent)
             Spacer(Modifier.height(12.dp))
         }
-        val sendMode=writing && !busy
+        val sendMode=(writing || file!=null) && !busy
         val label=when {
             s.mode==Mode.PLAY -> "Durdur"
             busy -> "İptal"
@@ -277,7 +288,7 @@ fun TalkScreen(s:Session, listen:()->Unit) {
             s.mode==Mode.QUIET -> "Sesi aç"
             else -> "Konuş"
         }
-        val enabled=!sendMode || (s.draft.isNotBlank() && s.draft.length<=650)
+        val enabled=!s.reading && (!sendMode || ((s.draft.isNotBlank() || file!=null) && s.draft.length<=650))
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if(!enabled || busy) Panel else Orange)
             .combinedClickable(enabled=enabled,role=Role.Button,
                 onLongClick=if(!busy && !writing) ({ dismiss();s.openSetup() }) else null,

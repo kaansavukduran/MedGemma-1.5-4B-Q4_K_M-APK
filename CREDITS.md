@@ -4,9 +4,9 @@ Bu projenin uygulama kodu [GPL-3.0](LICENSE) ile sunuluyor. Diğer bileşenlerin
 
 | Bileşen | Kaynak ve sağlayıcı | Kullanım ve koşul |
 |---|---|---|
-| Qwen3.5 2B | [Qwen Team](https://huggingface.co/Qwen/Qwen3.5-2B), [Unsloth GGUF](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF) | Q4_K_M, [Apache 2.0](app/src/main/assets/licenses/qwen35.txt) |
+| Qwen3.5 2B | [Qwen Team](https://huggingface.co/Qwen/Qwen3.5-2B), [Unsloth GGUF](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF) | Q4_K_M ve mmproj-F16, [Apache 2.0](app/src/main/assets/licenses/qwen35.txt) |
 | MedGemma 1.5 4B IT · Beta 5 ve öncesi | [Google](https://huggingface.co/google/medgemma-1.5-4b-it), [Unsloth GGUF](https://huggingface.co/unsloth/medgemma-1.5-4b-it-GGUF) | Q4_K_M, önceki sürümlerde. [HAI-DEF](https://developers.google.com/health-ai-developer-foundations/terms) |
-| llama.cpp | [ggml](https://github.com/ggml-org/llama.cpp) | MIT, metin üretimi |
+| llama.cpp | [ggml](https://github.com/ggml-org/llama.cpp) | MIT, metin üretimi ve mtmd görsel işleme |
 | Vosk 0.3.75 ve vosk-model-small-tr-0.3 | [Alpha Cephei](https://alphacephei.com/vosk/models), [Vosk API](https://github.com/alphacep/vosk-api) | Apache-2.0, çevrimdışı canlı konuşma taslağı |
 | Whisper Base | [OpenAI](https://github.com/openai/whisper), [GGML](https://huggingface.co/ggerganov/whisper.cpp) | MIT, Türkçe konuşma tanıma |
 | whisper.cpp | [ggml](https://github.com/ggml-org/whisper.cpp) | MIT, Android JNI |
