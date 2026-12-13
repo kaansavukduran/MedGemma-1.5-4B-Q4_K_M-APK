@@ -15,12 +15,12 @@ jobs:
           for f in scripts/restore.py scripts/smoke.py signed/layout.json signed/base; do
             source_sha="$GITHUB_SHA"
             if [[ "$f" == signed/* && "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
-              source_sha=b535d50231c061f2b54dcfddc54c58cc117411891a4bfc255ae41c182d0105b7
+              source_sha=76536d14bb16190ce86065ea51a48ea0e6e1691afcfcbd322e30db5e1cbad44d
             fi
             curl -fsSL --retry 4 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$source_sha/$f" -o "$f"
           done
-          python3 scripts/restore.py restore Saglik-Dostum-0.16.1-beta.9-arm64-v8a.apk
-          rm -f signed/whisper signed/fast signed/huihui signed/qwen35 signed/mmproj signed/dfki signed/ses signed/metin
+          python3 scripts/restore.py restore Saglik-Dostum-0.17.0-beta.10-arm64-v8a.apk
+          rm -f signed/whisper signed/medgemma signed/medvision signed/dfki signed/ses signed/metin
           tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
           "$tools" verify --print-certs *.apk | tee cert.txt
           grep -q '6736a82e90f437bae3757671702db1df53fd8343ac2c01dbc7253093cba66fed' cert.txt
@@ -71,8 +71,9 @@ jobs:
           set -euo pipefail
           trap 'adb logcat -b crash -d | tail -60; adb shell dumpsys window | grep mCurrentFocus; adb shell df -h /data; df -h .' ERR
           adb shell df -h /data
-          curl --retry 4 -fsSL "https://saglik-dostum-apk.pages.dev/Saglik-Dostum-0.15.1-beta.8-arm64-v8a.apk" -o previous.apk
-          echo "59c0b07c72916eca8545d5d310bf3d9f54fcaf83e33cc97158592e144ae2b516  previous.apk" | sha256sum -c -
+          curl --retry 4 -fsSL "https://saglik-dostum-apk.pages.dev/Saglik-Dostum-0.16.1-beta.9-arm64-v8a.apk" -o previous.apk
+          echo "e353757e7811548f0ba298db7a3f11cd4ffcc6b0e234dc1478c4ffca59184219  previous.apk" | sha256sum -c -
           adb install -g previous.apk
-          adb shell dumpsys package tr.saglikdostum | grep -F 'versionName=0.15.1-beta.8'
+          rm previous.apk
+          adb shell dumpsys package tr.saglikdostum | grep -F 'versionName=0.16.1-beta.9'
           python3 scripts/smoke.py
