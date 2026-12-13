@@ -5,6 +5,24 @@ import org.junit.Test
 import java.io.File
 
 class PolicyTest {
+    @Test fun thinkingInstructionNeverReachesStreamOrPlayback() {
+        val echo="İlk soruma sadece kısa Türkçe cevabı yaz. Cevap: İlk soruma sadece kısa Türkçe cevabı yaz."
+        for(n in 1..echo.length) assertEquals("",Answers.partial(echo.take(n),3))
+        assertEquals(Answers.uncertain,Answers.clean(echo,3))
+        val calls=mutableListOf<Boolean>()
+        val answer=Answers.withThinkingRetry(true) { think ->
+            calls.add(think)
+            if(think) echo else "Ankara."
+        }
+        assertEquals(listOf(true,false),calls)
+        assertEquals("Ankara.",Answers.clean(answer,3))
+        calls.clear()
+        Answers.withThinkingRetry(true) { calls.add(it); "Ankara." }
+        assertEquals(listOf(true),calls)
+        calls.clear()
+        Answers.withThinkingRetry(false) { calls.add(it); echo }
+        assertEquals(listOf(false),calls)
+    }
     @Test fun oldSpeedPreferenceMapsToTheSameModel() {
         assertEquals(ChatModel.FAST,ChatModel.restore(null,true))
         assertEquals(ChatModel.STANDARD,ChatModel.restore(null,false))

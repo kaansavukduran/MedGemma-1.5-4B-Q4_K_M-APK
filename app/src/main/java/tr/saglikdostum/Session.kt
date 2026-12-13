@@ -367,12 +367,16 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
                             checkTurn()
                             var shown=""
                             val prompt=Answers.prompt(question,history,sentences,file!=null,file?.text)
-                            val raw=Llm.generate(prompt,48+40*sentences,threads,think,file?.image(app),sentences) { text ->
+                            val image=file?.image(app)
+                            val raw=Answers.withThinkingRetry(think) { useThinking ->
                                 checkTurn()
-                                val partial=Answers.partial(text,sentences)
-                                if(partial!=shown) {
-                                    shown=partial
-                                    update { if(mode==Mode.THINK) stream=partial }
+                                Llm.generate(prompt,48+40*sentences,threads,useThinking,image,sentences) { text ->
+                                    checkTurn()
+                                    val partial=Answers.partial(text,sentences)
+                                    if(partial!=shown) {
+                                        shown=partial
+                                        update { if(mode==Mode.THINK) stream=partial }
+                                    }
                                 }
                             }
                             checkTurn()

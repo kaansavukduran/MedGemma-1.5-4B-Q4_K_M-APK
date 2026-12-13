@@ -218,7 +218,7 @@ private fun Setup(s:Session,mic:Boolean,request:()->Unit,permissions:()->Unit) {
             context.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(mem)
             Copy("Kullanılabilir bellek · ${mem.availMem/1048576} MB")
             Copy("Sürüm ${BuildConfig.VERSION_NAME} · GPL 3.0\nWhisper ve llama.cpp · MIT\neSpeak NG · GPL 3.0+\nNoto Sans · OFL 1.1\nONNX Runtime · MIT\nVosk · Apache 2.0")
-            Copy("Qwen3.5 0,8B ve 2B · Apache 2.0. Uygulama acil arama yapmaz.")
+            Copy("Qwen3.5 ve Huihui · Apache 2.0. Uygulama acil arama yapmaz.")
         }
     }
 }

@@ -2,7 +2,7 @@
 
 ## [⬇ Sağlık Dostum APK’yı indir · 3,64 GB](https://saglik-dostum-apk.pages.dev/)
 
-**Android · 0.16.0 Beta 9**
+**Android · 0.16.1 Beta 9**
 
 Sayfada **APK’yı indir** düğmesine dokunun. Tek dosyada Qwen3.5 0,8B ve 2B, Huihui 0,8B, Türkçe konuşma tanıma ve Türkçe yapay sesler bulunur. GitHub hesabı gerekmez.
 
@@ -40,7 +40,7 @@ Android arayüz testindeki örnek metinlerle ana ekran, ek önizlemesi ve geçmi
 ## İlk kurulum
 
 1. İndirmeden önce yaklaşık 12 GB boş alan ayırın. Android’in geçici kurulum alanı ihtiyacı cihaza göre değişebilir.
-2. **Saglik-Dostum-0.16.0-beta.9-arm64-v8a.apk** dosyasını indirin ve Android’de açıp **Yükle** veya **Güncelle** seçeneğine dokunun. Android kurulum izni isterse yalnızca kullandığınız dosya yöneticisine geçici izin verin. Güvenlik taramasını kapatmayın. Kurulum bitince geçici izni geri alın.
+2. **Saglik-Dostum-0.16.1-beta.9-arm64-v8a.apk** dosyasını indirin ve Android’de açıp **Yükle** veya **Güncelle** seçeneğine dokunun. Android kurulum izni isterse yalnızca kullandığınız dosya yöneticisine geçici izin verin. Güvenlik taramasını kapatmayın. Kurulum bitince geçici izni geri alın.
 3. **Sağlık Dostum** uygulamasını açın. [Kullanım koşullarını](https://developers.google.com/health-ai-developer-foundations/terms) okuyun. Kabul ediyorsanız **Kabul et ve başla** seçeneğine dokunun. Hazırlık otomatik tamamlanır. İlk kez **Konuş** düğmesine dokunduğunuzda mikrofon için **Uygulamayı kullanırken** seçeneğini seçin.
 4. **Konuş** düğmesine bir defa dokunun, kısa sesten sonra “Uyku neden önemlidir?” diye sorun ve bekleyin. Yanıt otomatik okunur. **Durdur** ve **Tekrar dinle** ses kontrolleridir. Ayarlar için sağ üstteki ayar simgesine dokunun.
 

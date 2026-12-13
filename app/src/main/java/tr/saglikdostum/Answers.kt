@@ -39,6 +39,16 @@ object Answers {
         raw.substringBefore("<end_of_turn>").replace(Regex("[*_#>`]")," ")
             .replace(Regex("\\s+")," ").trim(),"")
 
+    // A small model can echo the final instruction at the native thinking limit.
+    private const val instruction="İlk soruma sadece kısa Türkçe cevabı yaz"
+    private fun echoed(text:String)=text.contains(instruction,true) ||
+        text.contains("Açıklama adımlarını ve talimatları tekrarlama",true)
+
+    fun withThinkingRetry(thinking:Boolean,generate:(Boolean)->String):String {
+        val answer=generate(thinking)
+        return if(thinking && echoed(normalized(answer))) generate(false) else answer
+    }
+
     // Only stop at a complete sentence. Ignore numeric list markers and decimal points.
     private val ending=Regex("""(?<!\d)[.!?]+(?=\s|$)""")
     fun complete(text:String,limit:Int):Boolean {
@@ -49,6 +59,7 @@ object Answers {
     // The final word can still be a token fragment. Hold it and role prefixes back.
     fun partial(raw:String,limit:Int):String {
         val s=normalized(raw)
+        if (instruction.startsWith(s,true) || echoed(s)) return ""
         if (s.isEmpty() || listOf("Sağlık Dostum:", "Yanıt:", "Cevap:", "Asistan:").any { it.startsWith(s,true) }) return ""
         val flat=fold(s)
         if (drugs.containsMatchIn(flat) || unsafe.containsMatchIn(flat) || help.containsMatchIn(flat)) return ""
@@ -59,7 +70,7 @@ object Answers {
         val s=normalized(raw)
         val flat=fold(s)
         if (help.containsMatchIn(flat)) return urgent
-        if(s.isBlank() || drugs.containsMatchIn(flat) ||
+        if(s.isBlank() || echoed(s) || drugs.containsMatchIn(flat) ||
             unsafe.containsMatchIn(flat)) return uncertain
         val lines=s.split(Regex("(?<=[.!?])\\s+")).take(limit).filter { it.lastOrNull() in listOf('.','!','?') }
         return lines.distinct().joinToString(" ").replace(Regex("\\b112\\b"),"yüz on iki")
