@@ -1,5 +1,15 @@
 # Sağlık Dostum doğrulaması
 
+## 0.19.1-beta.13
+
+- Android 9+ ARM64 için tek dosya 3.973.044.132 bayt, sürüm kodu 191. SHA-256 `543fa87901bdd4ee4fa40e7f44f92408738dce0322fdae2458870eb2f9ab31f0`. APK v2 imzası ve Beta 11 ile aynı sertifika doğrulandı. İnternet izni yok. GGUF üstbilgisi, model ve ses dosyalarının özetleri kontrol edildi.
+- 13 JVM ve 20 Robolectric testi geçti. Kapsamda yanıt ve bağlam ayarları, metin bölme, not şifreleme ve silme, DOCX/XLSX verileri, PDF sayfa seçimi ve iki farklı iki sayfalık PDF’nin metninde Ankara ve İzmir sıralaması var.
+- Linux JNI testlerinde normal Gemma 3 4B IT metni akışla üretti ve iki görselde kırmızı ve maviyi sırayla buldu. Ege sesi yedek sese geçmeden ses üretti. Üç tur önceki ad, kişisel tercih ve belgedeki şehir denemesinde üç bilgi de yanıtta vardı. Model ayrıca dayanağı olmayan bir ayrıntı ekledi.
+- Beta 12 geliştirme paketinde yalnızca görsellerden okunan örnek PDF’de şehir adları bir denemede kayboldu. Beta 13’te gömülü metin önceliklidir. Metin çıkarma testine ek olarak Linux üzerinde belgenin metniyle yapılan model denemesinde “Ankara ve İzmir” yanıtı alındı. Tarama ve görsellerde doğruluk garantisi yok.
+- [Android 11 çevrimdışı kurulum testi](https://github.com/kaansavukduran/MedGemma-1.5-4B-Q4_K_M-APK/actions/runs/49172195704) Beta 11’den güncellemeyi, geçmiş ve ayarların korunmasını, otomatik okumayı ve temiz kurulumu doğruladı. Emülatör sesli okuma için yerel “Yardım” yanıtını kullanır. Gerçek model çıkarımı ayrı Linux testlerinde denendi.
+- Cloudflare sayfasından mobil Chromium görünümünde başlatılan indirmenin adı, boyutu ve özeti imzalı APK ile eşleşti. Eski Beta 11 bağlantısı da denetlendi.
+- Fiziksel Xiaomi 11T, ısınma, 16K kapasitenin tamamı, gerçek mikrofon ve kamera ile Android’de uçtan uca çok sayfalı belge okuma denenmedi.
+
 ## 0.18.0-beta.11
 
 - Tek APK 3.969.932.022 bayt, sürüm kodu 180, Android 9+ ARM64. SHA-256 `e62db94a645f950f6b012d7440260111c7d3e358f002e3d1af5c8b8fd6c545a4`. Beta 10 ile aynı imza sertifikası, APK v2 imzası, 16 KB hizalama, ZIP ve tüm model özetleri doğrulandı. İnternet izni yok.
