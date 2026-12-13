@@ -80,7 +80,7 @@ fun SoundSymbol(mode: Mode, modifier: Modifier, replay: Boolean = false) {
 }
 
 @Composable
-private fun Label(value:String, size:Int=18, color:Color=White, bold:Boolean=false, center:Boolean=false, modifier:Modifier=Modifier) {
+internal fun Label(value:String, size:Int=18, color:Color=White, bold:Boolean=false, center:Boolean=false, modifier:Modifier=Modifier) {
     Text(value,fontFamily=Noto,fontSize=size.sp,lineHeight=(size+8).sp,color=color,
         fontWeight=if(bold) FontWeight.Bold else FontWeight.Normal,
         textAlign=if(center) TextAlign.Center else TextAlign.Start,modifier=modifier)
@@ -118,7 +118,7 @@ private fun Status(s:Session) {
         Mode.WAIT -> "Dinliyorum"
         Mode.RECORD -> "Sizi duyuyorum"
         Mode.DECODE -> "Yazıya çeviriyorum"
-        Mode.THINK -> "Yanıt hazırlıyorum"
+        Mode.THINK -> if(s.stream.isEmpty()) "Yanıt hazırlıyorum" else "Yazıyorum…"
         Mode.PLAY -> "Sesli okuyorum"
         else -> return
     }
@@ -140,6 +140,10 @@ fun TalkScreen(s:Session, listen:()->Unit) {
     val keyboard=LocalSoftwareKeyboardController.current
     val request=remember { FocusRequester() }
     val scroll=rememberScrollState()
+    var expanded by remember(s.question,s.prior.size) { mutableStateOf(false) }
+    LaunchedEffect(s.stream) {
+        if(s.stream.isNotBlank()) scroll.scrollTo(scroll.maxValue)
+    }
     val listening=s.mode==Mode.RECORD || s.mode==Mode.WAIT
     val transcribing=listening || s.mode==Mode.DECODE
     val busy=transcribing || s.mode==Mode.THINK || s.mode==Mode.PLAY
@@ -157,9 +161,12 @@ fun TalkScreen(s:Session, listen:()->Unit) {
     Column(Modifier.fillMaxSize().imePadding().padding(horizontal=19.dp,vertical=8.dp),
         horizontalAlignment=Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().heightIn(min=56.dp),verticalAlignment=Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.icon),null,Modifier.size(42.dp))
+            Image(painterResource(R.drawable.icon),null,Modifier.size(34.dp))
             Spacer(Modifier.width(5.dp))
-            Label("Sağlık Dostum",21,White,true,modifier=Modifier.weight(1f))
+            Label("Sağlık Dostum",18,White,true,modifier=Modifier.weight(1f))
+            TextButton(onClick={ dismiss();s.openArchive() },enabled=!busy) {
+                Label("Geçmiş",17,if(busy) Muted else Accent,true)
+            }
             IconButton(onClick={ dismiss();s.openSetup() },enabled=!busy,modifier=Modifier.semantics { contentDescription="Ayarlar" }) {
                 Canvas(Modifier.size(25.dp)) {
                     val stroke=2.dp.toPx()
@@ -194,6 +201,16 @@ fun TalkScreen(s:Session, listen:()->Unit) {
                     if(listening) Label("Sustuğunuzda yanıtlayacağım.",17,Muted,center=true,modifier=Modifier.padding(top=12.dp))
                 }
                 s.question.isNotEmpty() -> {
+                    if(s.prior.isNotEmpty() && !busy) {
+                        TextButton(onClick={ expanded=!expanded },modifier=Modifier.align(Alignment.Start)) {
+                            Label(if(expanded) "Önceki mesajları gizle" else "Önceki mesajları göster (${s.prior.size})",17,Accent,true)
+                        }
+                        if(expanded) for(turn in s.prior) {
+                            Label(turn.question,19,Muted,true,modifier=Modifier.fillMaxWidth())
+                            Label(turn.answer,20,modifier=Modifier.fillMaxWidth().padding(vertical=10.dp))
+                            HorizontalDivider(Modifier.padding(bottom=16.dp),color=Panel)
+                        }
+                    }
                     Column(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(16.dp)).padding(horizontal=16.dp,vertical=12.dp)) {
                         Row(verticalAlignment=Alignment.CenterVertically) {
                             Label("Sorunuz",16,Muted,true,modifier=Modifier.weight(1f))
@@ -206,7 +223,10 @@ fun TalkScreen(s:Session, listen:()->Unit) {
                         Label(s.question,20)
                     }
                     Spacer(Modifier.height(18.dp))
-                    if(s.answer.isNotBlank()) {
+                    if(s.mode==Mode.THINK && s.stream.isNotEmpty()) {
+                        Label("Taslak · Yanıt henüz tamamlanmadı",16,Accent,true,modifier=Modifier.fillMaxWidth())
+                        Label(s.stream,22,modifier=Modifier.fillMaxWidth().padding(top=5.dp))
+                    } else if(s.answer.isNotBlank()) {
                         Label("Yanıt",17,Accent,true,modifier=Modifier.fillMaxWidth())
                         Spacer(Modifier.height(5.dp))
                         Label(s.answer,22,modifier=Modifier.fillMaxWidth())
@@ -230,6 +250,7 @@ fun TalkScreen(s:Session, listen:()->Unit) {
         if(!busy) {
             Row(Modifier.fillMaxWidth().heightIn(min=52.dp),verticalAlignment=Alignment.CenterVertically) {
                 Label("Sesli oku",17,Muted,true,modifier=Modifier.weight(1f))
+                Label("Yapay ses · ${s.speaker.label}",14,Muted,modifier=Modifier.padding(end=8.dp))
                 Switch(checked=s.autoRead,onCheckedChange={s.toggleRead()},modifier=Modifier.semantics { contentDescription="Sesli oku" })
             }
             OutlinedTextField(value=s.draft,onValueChange={s.draft=it},modifier=Modifier.fillMaxWidth().focusRequester(request),

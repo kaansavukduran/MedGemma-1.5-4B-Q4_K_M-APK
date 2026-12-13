@@ -17,7 +17,62 @@ class Session(private val app:Application):AndroidViewModel(app) {
         .setOnAudioFocusChangeListener({ if(it<0) stop() },ui).build()
     private val out=Output()
     private val history=ArrayDeque<Pair<String,String>>()
+    private val store=Chats(java.io.File(app.noBackupFilesDir,"chats-v1"))
+    private var thread=java.util.UUID.randomUUID().toString()
+    var speaker by mutableStateOf(Speaker.entries.firstOrNull { it.name==prefs.getString("speaker","EGE") } ?: Speaker.EGE)
+    var keep by mutableStateOf(prefs.getBoolean("keep",true))
+    var stream by mutableStateOf("")
+    var archive by mutableStateOf(false)
+    var loading by mutableStateOf(false)
+    var saved by mutableStateOf(emptyList<Chat>())
+    var prior by mutableStateOf(emptyList<Turn>())
+    private var current:Turn?=null
     private var last=""
+
+    fun openArchive() {
+        stop()
+        archive=true
+        loading=true
+        val request=id
+        executor.execute {
+            var error=false
+            val rows=try { store.all { error=true } } catch(_:Exception) { error=true;emptyList() }
+            ui.post {
+                if(archive && request==id) {
+                    saved=rows
+                    loading=false
+                    if(error) notice="Bazı sohbetler açılamadı."
+                }
+            }
+        }
+    }
+    fun back() { archive=false;saved=emptyList();notice="";loading=false }
+    fun restore(chat:Chat) {
+        back()
+        thread=chat.id
+        prior=chat.turns.dropLast(1)
+        val recent=chat.turns.last()
+        current=recent
+        question=recent.question;answer=recent.answer;replay=true
+        executor.execute {
+            clearPcm();last=recent.answer;history.clear()
+            chat.turns.filter { Answers.intercept(it.question)==null && it.answer!=Answers.uncertain }
+                .takeLast(2).forEach { history.addLast(it.question to it.answer) }
+        }
+    }
+    fun remove(chat:Chat?) {
+        if(chat==null || chat.id==thread) forget()
+        archive=true;loading=true
+        executor.execute {
+            val success=runCatching { if(chat==null) store.clear() else store.delete(chat.id) }.isSuccess
+            ui.post {
+                if(archive) {
+                    openArchive()
+                    if(!success) notice="Silinemedi. Lütfen tekrar deneyin."
+                }
+            }
+        }
+    }
     // Keep only the previous reply in RAM. A replay never sends another model request.
     private val previousPcm=mutableListOf<ShortArray>()
     private fun clearPcm() {
@@ -59,13 +114,13 @@ class Session(private val app:Application):AndroidViewModel(app) {
     val active get()=working
     fun save() {
         prefs.edit().putInt("speed",speed).putInt("pause",pause).putInt("limit",limit)
-            .putBoolean("low",low).putBoolean("done",hasModel).apply()
+            .putString("speaker",speaker.name).putBoolean("keep",keep).putBoolean("low",low).putBoolean("done",hasModel).apply()
         executor.execute { clearPcm() }
         setup=false; notice="";mode=Mode.READY
     }
     fun openSetup() { stop(); setup=true;notice="" }
     fun forget() {
-        stop();replay=false;question="";answer="";draft=""
+        stop();back();prior=emptyList();current=null;thread=java.util.UUID.randomUUID().toString();replay=false;question="";answer="";draft=""
         executor.execute { last="";clearPcm();history.clear() }
     }
     fun leave() {
@@ -81,7 +136,7 @@ class Session(private val app:Application):AndroidViewModel(app) {
             runCatching { Llm.cancel() }
             audio.abandonAudioFocusRequest(focus)
         }
-        preview="";level=0f
+        stream="";preview="";level=0f
         mode=Mode.READY
         if(progress<0 && hasModel) notice=""
     }
@@ -143,6 +198,11 @@ class Session(private val app:Application):AndroidViewModel(app) {
             question=typed;answer="";draft="";replay=false
         }
         notice=if(test) "Ses deneniyor…" else ""
+        val selected=speaker
+        val saveChat=keep
+        val chatId=thread
+        var saveError=false
+        var fallback=false
         val ratio=speed/100f
         val delayMs=pause
         val sentences=limit
@@ -155,7 +215,7 @@ class Session(private val app:Application):AndroidViewModel(app) {
             for((n,part) in parts.withIndex()) {
                 checkTurn()
                 val pcm=if(remember && n<previousPcm.size) previousPcm[n].copyOf()
-                    else Voice.synth(app,part,ratio)
+                    else Voice.synth(app,part,ratio,selected).also { fallback=fallback || Voice.fallbackUsed }
                 try {
                     checkTurn()
                     update { mode=Mode.PLAY }
@@ -163,7 +223,7 @@ class Session(private val app:Application):AndroidViewModel(app) {
                         previousPcm.add(pcm.copyOf())
                     out.play(pcm,::valid)
                 } finally { pcm.fill(0) }
-                if(n<parts.lastIndex) repeat(10) { checkTurn();Thread.sleep(50) }
+                if(n<parts.lastIndex) repeat(6) { checkTurn();Thread.sleep(50) }
             }
         }
         executor.execute {
@@ -171,7 +231,7 @@ class Session(private val app:Application):AndroidViewModel(app) {
             try {
                 checkTurn()
                 when {
-                    test -> say("Merhaba. Ben Sağlık Dostum. Sesimi rahat duyabiliyor musunuz?")
+                    test -> say("Merhaba, size nasıl yardımcı olabilirim?")
                     again -> say(last,true)
                     else -> {
                         val question=typed ?: run {
@@ -202,31 +262,40 @@ class Session(private val app:Application):AndroidViewModel(app) {
                             return@execute
                         }
                         update {
+                            current?.let { prior=prior+it }
+                            current=null
                             this.question=question
                             answer="";preview="";replay=false;mode=Mode.THINK
                         }
                         val answer=canned ?: run {
-                            val timer=Runnable {
-                                if(read && valid() && mode==Mode.THINK) executorBeep()
+                            check(Llm.load(Model.MED.path(app).path))
+                            checkTurn()
+                            var shown=""
+                            val raw=Llm.generate(Answers.prompt(question,history,sentences),48+40*sentences,threads) { text ->
+                                checkTurn()
+                                val partial=Answers.partial(text,sentences)
+                                if(partial!=shown) {
+                                    shown=partial
+                                    update { if(mode==Mode.THINK) stream=partial }
+                                }
                             }
-                            ui.postDelayed(timer,3500)
-                            try {
-                                check(Llm.load(Model.MED.path(app).path))
-                                checkTurn()
-                                val raw=Llm.generate(Answers.prompt(question,history,sentences),48+40*sentences,threads)
-                                checkTurn()
-                                check(raw.isNotBlank())
-                                Answers.clean(raw,sentences)
-                            } finally { ui.removeCallbacks(timer) }
+                            checkTurn()
+                            check(raw.isNotBlank())
+                            Answers.clean(raw,sentences)
                         }
                         checkTurn()
                         if(canned==null && answer!=Answers.uncertain) {
                             history.addLast(question to answer)
                             while(history.size>2) history.removeFirst()
                         }
+                        val completed=Turn(System.currentTimeMillis(),question,answer)
+                        if(saveChat) {
+                            try { store.append(chatId,completed) } catch(_:Exception) { saveError=true }
+                        }
                         clearPcm();last=answer
                         val elapsed=SystemClock.elapsedRealtime()-start
                         update {
+                            current=completed;stream=""
                             latency=elapsed;this.answer=answer;replay=true
                             if(read) mode=Mode.PLAY
                         }
@@ -240,9 +309,8 @@ class Session(private val app:Application):AndroidViewModel(app) {
                 failed=true
                 if(valid() && read && !test && !again) runCatching { say("İşlemi tamamlayamadım. Lütfen tekrar deneyin.") }
             } finally {
-                val usedNeural=test && runCatching { Voice.highQuality(app) }.getOrDefault(false)
                 update {
-                    working=false
+                    stream="";working=false
                     audio.abandonAudioFocusRequest(focus)
                     preview="";level=0f
                     mode=if(failed || notice==Answers.retry) Mode.RETRY else Mode.READY
@@ -251,7 +319,8 @@ class Session(private val app:Application):AndroidViewModel(app) {
                         failed -> "İşlem tamamlanamadı. Sorunuzu yazıp tekrar deneyin."
                         notice==Answers.retry -> Answers.retry
                         !read && autoRead -> "Ses kapalı veya meşgul. Yanıtı ekrandan okuyabilirsiniz."
-                        test && !usedNeural -> "Doğal ses açılamadı. Yedek ses kullanıldı."
+                        saveError -> "Sohbet kaydedilemedi. Telefonda boş alanı kontrol edin."
+                        fallback -> "Seçtiğiniz ses açılamadı. Yedek ses kullanıldı."
                         test -> "Doğal ses denemesi bitti."
                         else -> ""
                     }
@@ -259,7 +328,7 @@ class Session(private val app:Application):AndroidViewModel(app) {
             }
         }
     }
-    // A short earcon after a slow inference, never while the microphone is listening.
+    // Signal microphone start only.
     private fun executorBeep() {
         runCatching {
             val tone=ToneGenerator(AudioManager.STREAM_MUSIC,35)

@@ -3,6 +3,8 @@ from pathlib import Path
 import hashlib, json, struct, subprocess, sys, zipfile
 
 assets = {
+    "ses": ("seslen-tr/seslen-tts/resolve/1fcd8654817378f99ebcb79ca79e6187ea06404f/ses.onnx","35e02cb65cf5b3007d84c0d9e21f8f1d424430521a3f8328c2e8037a5c111eea"),
+    "metin": ("seslen-tr/seslen-tts/resolve/1fcd8654817378f99ebcb79ca79e6187ea06404f/metin.onnx","f89d8a62c4274788105badcdbecf170a2a91a308f4cf3774beff550b85c2548c"),
     "whisper": ("ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin", "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe"),
     "medgemma": ("unsloth/medgemma-1.5-4b-it-GGUF/resolve/3855f948626b7ae42bccd082757f15078c53e758/medgemma-1.5-4b-it-Q4_K_M.gguf", "b31becdf4f39561800505514cce67681604fe449d04dd35c8c92fd7848c6d7bd"),
     "dfki": ("rhasspy/piper-voices/resolve/787e2bde51f316fdd6727dbe37b765f37c766413/tr/tr_TR/dfki/medium/tr_TR-dfki-medium.onnx", "2a1eeca0c95bbd0b941544c78f2e70403c12498f6f19a6b61c3f95aa2fed8e25"),
@@ -39,6 +41,7 @@ def restore(apk):
     sources={'base':open('signed/base','rb')}
     for name,(url,digest) in assets.items():
         path=Path('signed',name)
+        if name not in {row[0] for row in layout}: continue
         if not path.exists():
             subprocess.run(['curl','-fsSL','--retry','4','https://huggingface.co/'+url,'-o',str(path)],check=True)
         if sha(path)!=digest:

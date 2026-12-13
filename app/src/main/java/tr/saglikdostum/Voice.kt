@@ -54,8 +54,13 @@ object Voice {
         ready = true
     }
 
+    var fallbackUsed = false
+        private set
+
+    @JvmOverloads
     @Synchronized
-    fun synth(context: Context, text: String, speed: Float): ShortArray {
+    fun synth(context: Context, text: String, speed: Float, speaker: Speaker = Speaker.EGE): ShortArray {
+        fallbackUsed = false
         val clean = text.replace(Regex("[\\p{Cc}\\s]+"), " ").trim()
         if (clean.isEmpty()) return ShortArray(0)
         start(context)
@@ -68,7 +73,17 @@ object Voice {
                 if (space > from) space else from + 160
             }
             val bytes = clean.substring(from, end).trim().toByteArray()
-            val pcm = if (highQuality(context)) {
+            val natural = if (speaker == Speaker.DFKI) null else try {
+                Seslen.speak(context, bytes.decodeToString(), ratio, speaker)
+            } catch (_: Exception) {
+                Seslen.close()
+                fallbackUsed = true
+                null
+            } catch (_: LinkageError) {
+                fallbackUsed = true
+                null
+            }
+            val pcm = natural ?: if (highQuality(context)) {
                 try {
                     neural(context, bytes, ratio)
                 } catch (_: Exception) {
@@ -77,6 +92,7 @@ object Voice {
                     fallback(context)
                 }
             } else null
+            if (pcm == null) fallbackUsed = true
             pieces += pcm ?: checkNotNull(speak(bytes, (170 * ratio).roundToInt())) {
                 "Ses oluşturulamadı."
             }
@@ -157,6 +173,7 @@ object Voice {
 
     @Synchronized
     fun close() {
+        Seslen.close()
         session?.close()
         session = null
         if (ready) shutdown()

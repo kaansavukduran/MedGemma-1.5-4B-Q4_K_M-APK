@@ -12,6 +12,7 @@ import androidx.activity.*
 import androidx.activity.compose.*
 import androidx.activity.result.contract.ActivityResultContracts.*
 import androidx.compose.foundation.*
+import androidx.compose.foundation.selection.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -63,8 +64,8 @@ class MainActivity : ComponentActivity() {
                 if(busy) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 onDispose { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
             }
-            BackHandler(s.active || (s.setup && s.hasModel && s.progress<0)) {
-                if(s.active) s.stop() else s.save()
+            BackHandler(s.archive || s.active || (s.setup && s.hasModel && s.progress<0)) {
+                if(s.archive) s.back() else if(s.active) s.stop() else s.save()
             }
             MaterialTheme(colorScheme=palette) {
                 Surface(color=Ink,modifier=Modifier.fillMaxSize()) {
@@ -72,7 +73,7 @@ class MainActivity : ComponentActivity() {
                         if(!s.accepted || !s.hasModel || s.setup) {
                             Setup(s,mic,{ ask() },
                                 { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:$packageName"))) })
-                        } else TalkScreen(s) {
+                        } else if(s.archive) Archive(s) else TalkScreen(s) {
                             if(permitted()) s.begin() else ask()
                         }
                     }
@@ -106,7 +107,7 @@ private fun Setup(s:Session,mic:Boolean,request:()->Unit,permissions:()->Unit) {
     if(legal) {
         BackHandler { legal=false }
         val terms=remember {
-            listOf("Notice.txt","licenses/hai-terms.txt","licenses/hai-policy.txt","licenses/dfki.txt","licenses/voice.txt","licenses/vosk.txt")
+            listOf("Notice.txt","licenses/hai-terms.txt","licenses/hai-policy.txt","licenses/dfki.txt","licenses/voice.txt","licenses/vosk.txt","licenses/seslen.txt")
                 .joinToString("\n\n") { context.assets.open(it).bufferedReader().use { reader -> reader.readText() } }
         }
         Column(Modifier.fillMaxSize().padding(20.dp)) {
@@ -127,7 +128,7 @@ private fun Setup(s:Session,mic:Boolean,request:()->Unit,permissions:()->Unit) {
         HorizontalDivider(color=Panel)
         if(!s.accepted) {
             Copy("İlk açılış",true)
-            Copy("Yapay zekâ ve Türkçe erkek sesi telefonda hazır olacak. İnternet gerekmez.")
+            Copy("Yapay zekâ ve Türkçe sesler internetsiz çalışır. Sohbetler bu telefonda şifreli kaydedilir. Kaydı ayarlardan kapatabilirsiniz.")
             Copy("Kullanımınız Google HAI-DEF koşullarına ve 3.2 bölümündeki kısıtlamalara tabidir. Yalnızca genel bilgi için kullanın.")
             Action("Kabul et ve başla",true,onClick=s::accept)
             Action("Kullanım koşulları") { legal=true }
@@ -151,7 +152,23 @@ private fun Setup(s:Session,mic:Boolean,request:()->Unit,permissions:()->Unit) {
             Action("Telefon ayarlarını aç",onClick=permissions)
         }
         if(s.mode==Mode.QUIET) Action("Sesi aç",onClick=s::louder)
-        Action(if(s.active) "Durdur" else "Erkek sesini dene",enabled=s.progress<0) {
+        Copy("Türkçe yapay ses",true)
+        Column(Modifier.fillMaxWidth().selectableGroup()) {
+            for(voice in Speaker.entries) {
+                Row(Modifier.fillMaxWidth().selectable(s.speaker==voice,enabled=unlocked,role=Role.RadioButton,
+                    onClick={ s.speaker=voice;s.notice="" }).heightIn(min=48.dp),verticalAlignment=Alignment.CenterVertically) {
+                    RadioButton(s.speaker==voice,null)
+                    Spacer(Modifier.width(12.dp))
+                    Copy(when(voice) {
+                        Speaker.EGE -> "Ege · Sıcak erkek sesi"
+                        Speaker.SERDAR -> "Serdar · Olgun erkek sesi"
+                        Speaker.AYSE -> "Ayşe · Kadın sesi"
+                        Speaker.DFKI -> "DFKI · Önceki ses"
+                    },color=if(s.speaker==voice) Accent else White)
+                }
+            }
+        }
+        Action(if(s.active) "Durdur" else "Sesi dene",enabled=s.progress<0) {
             if(s.active) s.stop() else s.begin(test=true)
         }
         if(s.hasModel) Action("Konuşma ekranını aç",true,unlocked,s::save)
@@ -159,8 +176,11 @@ private fun Setup(s:Session,mic:Boolean,request:()->Unit,permissions:()->Unit) {
             Copy(if(extra)"Ayrıntıları kapat" else "Ses ve diğer ayarlar",color=Accent)
         }
         if(extra) {
-            Copy("Erkek sesi",true)
-            Copy("Türkçe · DFKI")
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { Copy("Sohbetleri telefonda kaydet") }
+                Switch(s.keep,{s.keep=it},enabled=unlocked,modifier=Modifier.semantics { contentDescription="Sohbetleri kaydet" })
+            }
+            Copy("Önceki kayıtları Geçmiş ekranından silebilirsiniz.")
             Copy("Konuşma hızı · %${s.speed}")
             Slider(s.speed.toFloat(),{s.speed=it.toInt()},valueRange=70f..120f,steps=9,enabled=unlocked,modifier=Modifier.semantics { contentDescription="Konuşma hızı";stateDescription="Yüzde ${s.speed}" })
             Copy("Sessizlik süresi · ${s.pause/1000f} saniye")
@@ -171,7 +191,7 @@ private fun Setup(s:Session,mic:Boolean,request:()->Unit,permissions:()->Unit) {
                 Box(Modifier.weight(1f)) { Copy("Daha az işlemci kullan") }
                 Switch(s.low,{s.low=it},enabled=unlocked,modifier=Modifier.semantics { contentDescription="Daha az işlemci kullan" })
             }
-            Action("Konuşmayı unut",enabled=unlocked) { s.forget();s.notice="Oturum temizlendi." }
+            Action("Yeni sohbet",enabled=unlocked) { s.forget();s.save() }
             if(s.hasModel) Action("Kaydet ve konuş",true,unlocked,s::save)
             Action("Kullanım koşulları") { legal=true }
             Copy("Ayarlara dönmek için Konuş düğmesini basılı tutun.")

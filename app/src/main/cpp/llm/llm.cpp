@@ -41,7 +41,7 @@ std::string readBytes(JNIEnv *env, jbyteArray data, int limit) {
 
 // The wrapping application authenticates the GGUF by SHA-256 before calling load.
 // Keep the mmap across requests, but no conversation history or KV cache between turns.
-std::string infer(const std::string &prompt, int maxTokens, int threads) {
+std::string infer(JNIEnv *env, jobject sink, const std::string &prompt, int maxTokens, int threads) {
     if (!model || prompt.empty() || maxTokens <= 0) return {};
     const auto *vocab = llama_model_get_vocab(model.get());
     const auto bos = llama_vocab_bos(vocab);
@@ -81,19 +81,30 @@ std::string infer(const std::string &prompt, int maxTokens, int threads) {
     if (!sampler) return {};
     std::vector<llama_token> generated;
     generated.reserve(budget);
+    auto callback = sink ? env->GetMethodID(env->GetObjectClass(sink), "onBytes", "([B)V") : nullptr;
+    if (sink && !callback) return {};
+    std::string result(32768, '\0');
+    int length = 0;
     for (int n = 0; n < budget; ++n) {
         if (interrupted(nullptr)) return {};
         auto token = llama_sampler_sample(sampler.get(), ctx.get(), -1);
         if (token == LLAMA_TOKEN_NULL) return {};
         if (llama_vocab_is_eog(vocab, token) || llama_vocab_is_control(vocab, token)) break;
         generated.push_back(token);
+        length = llama_detokenize(vocab, generated.data(), static_cast<int>(generated.size()),
+                                   result.data(), static_cast<int>(result.size()), true, false);
+        if (length < 0) return {};
+        if (callback && length && !interrupted(nullptr)) {
+            auto bytes = env->NewByteArray(length);
+            if (!bytes) return {};
+            env->SetByteArrayRegion(bytes, 0, length, reinterpret_cast<const jbyte *>(result.data()));
+            if (!env->ExceptionCheck()) env->CallVoidMethod(sink, callback, bytes);
+            env->DeleteLocalRef(bytes);
+            if (env->ExceptionCheck() || interrupted(nullptr)) return {};
+        }
         if (n + 1 < budget && llama_decode(ctx.get(), llama_batch_get_one(&token, 1)) != 0) return {};
     }
     if (generated.empty() || interrupted(nullptr)) return {};
-    // Decode complete byte sequences in one pass, including multibyte Turkish letters.
-    std::string result(32768, '\0');
-    const int length = llama_detokenize(vocab, generated.data(), static_cast<int>(generated.size()),
-                                         result.data(), static_cast<int>(result.size()), true, false);
     if (length <= 0) return {};
     result.resize(length);
     return result;
@@ -137,11 +148,11 @@ Java_tr_saglikdostum_Llm_nativeLoad(JNIEnv *env, jobject, jbyteArray bytes) {
 }
 
 extern "C" JNIEXPORT jbyteArray JNICALL
-Java_tr_saglikdostum_Llm_nativeGenerate(JNIEnv *env, jobject, jbyteArray bytes, jint maximum, jint threads) {
+Java_tr_saglikdostum_Llm_nativeGenerate(JNIEnv *env, jobject, jbyteArray bytes, jint maximum, jint threads, jobject sink) {
     try {
         std::lock_guard<std::mutex> lock(gate);
         stop.store(false);
-        auto answer = infer(readBytes(env, bytes, 65536), maximum, threads);
+        auto answer = infer(env, sink, readBytes(env, bytes, 65536), maximum, threads);
         if (answer.empty() || interrupted(nullptr)) return nullptr;
         auto data = env->NewByteArray(static_cast<jsize>(answer.size()));
         if (data) env->SetByteArrayRegion(data, 0, static_cast<jsize>(answer.size()),

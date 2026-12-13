@@ -95,7 +95,7 @@ class ScreenTest {
         rule.onNodeWithText("Tekrar dinle").assertIsDisplayed()
         shot("replay")
         rule.onNodeWithText("Konuş").performTouchInput { longClick() }
-        rule.onNodeWithText("Erkek sesini dene").assertIsDisplayed()
+        rule.onNodeWithText("Sesi dene").performScrollTo().assertIsDisplayed()
     }
 
     @Test fun previewAndEditing() {
@@ -152,5 +152,39 @@ class ScreenTest {
         field.performTextReplacement("İyi uyumak neden önemli?")
         rule.onNodeWithText("Gönder").assertIsEnabled()
         rule.runOnIdle { Assert.assertFalse(s.active);Assert.assertEquals("İyi uyumak neden önemli?",s.draft) }
+    }
+
+    @Test fun streamingStopsWithoutAudioOrReplay() {
+        val s=prepared()
+        rule.runOnIdle {
+            s.question="Uyku neden önemlidir?"
+            s.mode=Mode.THINK
+            s.stream="Uyku, vücudun ve zihnin dinlenmesi için"
+        }
+        rule.onNodeWithText("Yazıyorum…").assertIsDisplayed()
+        rule.onNodeWithText(s.stream).assertIsDisplayed()
+        rule.onNodeWithText("Tekrar dinle").assertDoesNotExist()
+        rule.onNodeWithText("Sesli okuyorum").assertDoesNotExist()
+        shot("stream")
+        rule.onNodeWithText("İptal").performClick()
+        rule.runOnIdle { Assert.assertEquals("",s.stream) }
+    }
+    @Test fun historyAndVoice() {
+        val s=prepared()
+        rule.runOnIdle {
+            s.archive=true
+            s.saved=listOf(Chat("example",listOf(Turn(1767756600000,"Uyku neden önemli?","İlk yanıt."),
+                Turn(1767756620000,"Peki ya dinlenmek?","Son yanıt."))))
+        }
+        rule.onNodeWithText("Uyku neden önemli?").assertIsDisplayed()
+        shot("history")
+        rule.onNodeWithText("Uyku neden önemli?").performClick()
+        rule.onNodeWithText("Son yanıt.").assertIsDisplayed()
+        rule.onNodeWithText("Önceki mesajları göster (1)").performClick()
+        rule.onNodeWithText("İlk yanıt.").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Ayarlar").performClick()
+        rule.onNodeWithText("Serdar · Olgun erkek sesi").performScrollTo().performClick()
+        rule.onNodeWithText("Konuşma ekranını aç").performScrollTo().performClick()
+        rule.runOnIdle { Assert.assertEquals(Speaker.SERDAR,Session(s.getApplication()).speaker) }
     }
 }

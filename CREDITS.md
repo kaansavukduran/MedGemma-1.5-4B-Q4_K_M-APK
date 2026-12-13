@@ -15,3 +15,4 @@ Bu projenin uygulama kodu [GPL-3.0](LICENSE) ile sunuluyor. Diğer bileşenlerin
 | Noto Sans | [Google](https://github.com/notofonts) | OFL 1.1, özgün Regular ve Bold |
 | Tasarım | [Kaan Savukduran, Terminal Kadıköy](https://github.com/kaansavukduran/terminalkadikoy) | Koyu zemin ve turuncu vurgu referansı. Simgeler bu proje için vektörle çizildi |
 | AndroidX, Kotlin ve Gradle | [Android](https://developer.android.com/jetpack), [JetBrains](https://kotlinlang.org), [Gradle](https://gradle.org) | Apache-2.0 |
+| Seslen TTS ve örnek yapay sesler | [seslen-tr](https://huggingface.co/seslen-tr/seslen-tts/tree/1fcd8654817378f99ebcb79ca79e6187ea06404f) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), özgün ONNX modelleri, yeniden biçimlendirilmiş semboller ve üç nötr stil. [Koşullar](app/src/main/assets/licenses/seslen.txt). docs/audio altındaki MP3 dosyaları uygulamanın Kotlin sentezleyicisinin ürettiği yapay seslerdir. |

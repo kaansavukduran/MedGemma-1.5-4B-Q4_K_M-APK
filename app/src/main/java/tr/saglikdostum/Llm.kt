@@ -13,9 +13,20 @@ object Llm {
         nativeLoad(path.toByteArray(Charsets.UTF_8))
 
     /** Empty on cancellation, invalid model/input, or unsuccessful inference. */
-    fun generate(prompt: String, maxTokens: Int, threads: Int): String {
+    fun generate(prompt: String, maxTokens: Int, threads: Int): String =
+        generate(prompt, maxTokens, threads, null)
+
+    fun interface Sink { fun onBytes(data: ByteArray) }
+
+    fun generate(prompt: String, maxTokens: Int, threads: Int, partial: ((String) -> Unit)?): String {
         if (prompt.isBlank() || prompt.length > 16384 || maxTokens <= 0) return ""
-        val utf8 = nativeGenerate(prompt.toByteArray(Charsets.UTF_8), maxTokens, threads) ?: return ""
+        val sink = partial?.let { emit -> Sink { bytes ->
+            val text = try { bytes.decodeToString(throwOnInvalidSequence = true) }
+                catch (_: CharacterCodingException) { null }
+                finally { bytes.fill(0) }
+            if (text != null) emit(text)
+        } }
+        val utf8 = nativeGenerate(prompt.toByteArray(Charsets.UTF_8), maxTokens, threads, sink) ?: return ""
         return try {
             utf8.decodeToString(throwOnInvalidSequence = true).trim()
         } catch (_: CharacterCodingException) {
@@ -26,7 +37,7 @@ object Llm {
     }
 
     private external fun nativeLoad(path: ByteArray): Boolean
-    private external fun nativeGenerate(prompt: ByteArray, maxTokens: Int, threads: Int): ByteArray?
+    private external fun nativeGenerate(prompt: ByteArray, maxTokens: Int, threads: Int, sink: Sink?): ByteArray?
     external fun cancel()
     external fun close()
 }

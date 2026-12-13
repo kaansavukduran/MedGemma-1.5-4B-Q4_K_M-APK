@@ -8,6 +8,8 @@ import java.security.MessageDigest
 enum class Model(val file:String,val bytes:Long,val sha:String) {
     MED("medgemma.gguf",2489894976L,"b31becdf4f39561800505514cce67681604fe449d04dd35c8c92fd7848c6d7bd"),
     SPEECH("ggml-base.bin",147951465L,"60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe"),
+    METIN("metin.onnx",78259392L,"f89d8a62c4274788105badcdbecf170a2a91a308f4cf3774beff550b85c2548c"),
+    SES("ses.onnx",247289667L,"35e02cb65cf5b3007d84c0d9e21f8f1d424430521a3f8328c2e8037a5c111eea"),
     DFKI("dfki.onnx",63221984L,"2a1eeca0c95bbd0b941544c78f2e70403c12498f6f19a6b61c3f95aa2fed8e25");
 
     fun path(c:Context)=File(c.filesDir,file)
@@ -26,7 +28,7 @@ enum class Model(val file:String,val bytes:Long,val sha:String) {
         val tmp=File(c.filesDir,"$file.part")
         tmp.delete()
         try {
-            require(c.filesDir.usableSpace > bytes+64_000_000) { "Telefonda 3 GB yer açıp tekrar deneyin." }
+            require(c.filesDir.usableSpace > bytes+64_000_000) { "Telefonda 4 GB yer açıp tekrar deneyin." }
             bundled(c).use { copyVerified(it,tmp,report) }
             check(tmp.renameTo(path(c)))
         } finally { tmp.delete() }

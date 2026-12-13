@@ -1,10 +1,12 @@
 """Append pinned model assets before v2 signing. Stay within Android ZIP32 limits."""
-import hashlib, shutil, sys, zipfile
+import os, hashlib, shutil, sys, zipfile
 from pathlib import Path
 
 zipfile.ZIP64_LIMIT = (1 << 32) - 1
 parts = 128 * 1024**2
 weights = {
+    'ses.onnx': (247289667, '35e02cb65cf5b3007d84c0d9e21f8f1d424430521a3f8328c2e8037a5c111eea'),
+    'metin.onnx': (78259392, 'f89d8a62c4274788105badcdbecf170a2a91a308f4cf3774beff550b85c2548c'),
     'medgemma.gguf': (2489894976, 'b31becdf4f39561800505514cce67681604fe449d04dd35c8c92fd7848c6d7bd'),
     'dfki.onnx': (63221984, '2a1eeca0c95bbd0b941544c78f2e70403c12498f6f19a6b61c3f95aa2fed8e25'),
 }
@@ -38,3 +40,5 @@ if __name__ == '__main__':
     with zipfile.ZipFile(dest, 'a', allowZip64=False) as apk:
         append(apk, 'medgemma.gguf', model)
         append(apk, 'dfki.onnx', voice)
+        append(apk, 'metin.onnx', Path(os.environ['SESLEN_DIR'])/'metin.onnx')
+        append(apk, 'ses.onnx', Path(os.environ['SESLEN_DIR'])/'ses.onnx')

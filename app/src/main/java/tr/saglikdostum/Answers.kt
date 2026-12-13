@@ -30,13 +30,28 @@ $prior
 Soru: ${input.take(650)}
 Kısa Türkçe yanıt:"""
     }
-    fun clean(raw:String,limit:Int):String {
-        val s=raw.substringBefore("<end_of_turn>").replace(Regex("[*_#>`]")," ")
-            .replace(Regex("\\s+")," ").trim().removePrefix("Yanıt:").trim()
+    private val role=Regex("""^(?:(?:Sağlık Dostum|Yanıt|Cevap|Asistan)\s*:\s*)+""",RegexOption.IGNORE_CASE)
+    private val unsafe=Regex("recete|teshis|kesinlikle|sizde .{1,20} var|kullanin|tedaviye basla|doktorunuzum|911|999|https?")
+    private val help=Regex("(^| )112( |$)|yuz on iki|ambulans")
+    private fun normalized(raw:String):String = role.replace(
+        raw.substringBefore("<end_of_turn>").replace(Regex("[*_#>`]")," ")
+            .replace(Regex("\\s+")," ").trim(),"")
+
+    // The final word can still be a token fragment. Hold it and role prefixes back.
+    fun partial(raw:String,limit:Int):String {
+        val s=normalized(raw)
+        if (s.isEmpty() || listOf("Sağlık Dostum:", "Yanıt:", "Cevap:", "Asistan:").any { it.startsWith(s,true) }) return ""
         val flat=fold(s)
-        if (Regex("(^| )112( |$)|yuz on iki|ambulans").containsMatchIn(flat)) return urgent
+        if (drugs.containsMatchIn(flat) || unsafe.containsMatchIn(flat) || help.containsMatchIn(flat)) return ""
+        val words=if(s.last() in ".!?") s else s.substringBeforeLast(' ',"")
+        return words.split(Regex("(?<=[.!?])\\s+")).take(limit).joinToString(" ")
+    }
+    fun clean(raw:String,limit:Int):String {
+        val s=normalized(raw)
+        val flat=fold(s)
+        if (help.containsMatchIn(flat)) return urgent
         if(s.isBlank() || drugs.containsMatchIn(flat) ||
-            Regex("recete|teshis|kesinlikle|sizde .{1,20} var|kullanin|tedaviye basla|doktorunuzum|911|999|https?").containsMatchIn(flat)) return uncertain
+            unsafe.containsMatchIn(flat)) return uncertain
         val lines=s.split(Regex("(?<=[.!?])\\s+")).take(limit).filter { it.lastOrNull() in listOf('.','!','?') }
         return lines.joinToString(" ").replace(Regex("\\b112\\b"),"yüz on iki")
             .replace(Regex("(\\d)[.,](\\d)"),"$1 virgül $2")
