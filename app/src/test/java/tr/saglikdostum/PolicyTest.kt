@@ -42,6 +42,19 @@ class PolicyTest {
         assertFalse(Answers.complete("Merhaba. Bir",2))
         assertEquals("Merhaba.",Answers.clean("Merhaba. Merhaba.",2))
     }
+    @Test fun slowSpeechFallsBackWithoutBacklogOrLateAudio() {
+        val worker=TimedSpeech(100)
+        val ready=java.util.concurrent.CountDownLatch(1)
+        val release=java.util.concurrent.CountDownLatch(1)
+        val late=shortArrayOf(7,9)
+        assertNull(worker.render { release.await(3,java.util.concurrent.TimeUnit.SECONDS);late })
+        assertNull(worker.render { error("Do not queue behind a stalled model") })
+        worker.afterRendering { ready.countDown() }
+        release.countDown()
+        assertTrue(ready.await(3,java.util.concurrent.TimeUnit.SECONDS))
+        assertArrayEquals(shortArrayOf(0,0),late)
+        assertArrayEquals(shortArrayOf(9),worker.render { shortArrayOf(9) })
+    }
     @Test fun limitedContext() {
         val request=Answers.prompt("Soruma devam edeyim.", listOf("UNUT" to "x", "ikinci" to "y", "üçüncü" to "z"),3)
         assertFalse(request.contains("UNUT"))

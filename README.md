@@ -2,7 +2,7 @@
 
 ## [⬇ Sağlık Dostum APK’yı indir · 3,11 GB](https://saglik-dostum-apk.pages.dev/)
 
-**Android · 0.15.0 Beta 8**
+**Android · 0.15.1 Beta 8**
 
 Sayfada **APK’yı indir** düğmesine dokunun. Tek dosyada Qwen3.5 0,8B ve 2B, Türkçe konuşma tanıma ve Türkçe yapay sesler bulunur. GitHub hesabı gerekmez.
 
@@ -36,7 +36,7 @@ Android arayüz testindeki örnek metinlerle ana ekran, ek önizlemesi ve geçmi
 ## İlk kurulum
 
 1. İndirmeden önce yaklaşık 10 GB boş alan ayırın. Android’in geçici kurulum alanı ihtiyacı cihaza göre değişebilir.
-2. **Saglik-Dostum-0.15.0-beta.8-arm64-v8a.apk** dosyasını indirin ve Android’de açıp **Yükle** veya **Güncelle** seçeneğine dokunun. Android kurulum izni isterse yalnızca kullandığınız dosya yöneticisine geçici izin verin. Güvenlik taramasını kapatmayın. Kurulum bitince geçici izni geri alın.
+2. **Saglik-Dostum-0.15.1-beta.8-arm64-v8a.apk** dosyasını indirin ve Android’de açıp **Yükle** veya **Güncelle** seçeneğine dokunun. Android kurulum izni isterse yalnızca kullandığınız dosya yöneticisine geçici izin verin. Güvenlik taramasını kapatmayın. Kurulum bitince geçici izni geri alın.
 3. **Sağlık Dostum** uygulamasını açın. [Kullanım koşullarını](https://developers.google.com/health-ai-developer-foundations/terms) okuyun. Kabul ediyorsanız **Kabul et ve başla** seçeneğine dokunun. Hazırlık otomatik tamamlanır. İlk kez **Konuş** düğmesine dokunduğunuzda mikrofon için **Uygulamayı kullanırken** seçeneğini seçin.
 4. **Konuş** düğmesine bir defa dokunun, kısa sesten sonra “Uyku neden önemlidir?” diye sorun ve bekleyin. Yanıt otomatik okunur. **Durdur** ve **Tekrar dinle** ses kontrolleridir. Ayarlar için sağ üstteki ayar simgesine dokunun.
 
@@ -44,7 +44,7 @@ APK başka bir cihazdan kabloyla aktarılabilir. İlk açılış dahil internet 
 
 ## Paketin içeriği
 
-Canlı taslak için Vosk Türkçe küçük model paket içinde gelir. Taslak yapay zekâya gönderilmez. Soruyu Whisper Base yeniden çözümler. Unsloth Qwen3.5 0,8B ve 2B Q4_K_M, F16 görsel kodlayıcı, Whisper Base, Seslen ve DFKI ses modelleri ilk açılışta cihaz üzerinde SHA-256 ile denetlenir. Önceden içe aktarılmış ve doğrulanmış bileşenler korunur. Seslen açılamazsa DFKI, DFKI çalışamazsa eSpeak NG tr+m3 yedek sestir. Bu paket kişisel ve ticari olmayan kullanım içindir. Qwen3.5 genel amaçlıdır. Beta 5’ten geçerken yalnızca eski uygulama modelinin kopyası yeni model doğrulandıktan sonra kaldırılır.
+Canlı taslak için Vosk Türkçe küçük model paket içinde gelir. Taslak yapay zekâya gönderilmez. Soruyu Whisper Base yeniden çözümler. Unsloth Qwen3.5 0,8B ve 2B Q4_K_M, F16 görsel kodlayıcı, Whisper Base, Seslen ve DFKI ses modelleri ilk açılışta cihaz üzerinde SHA-256 ile denetlenir. Önceden içe aktarılmış ve doğrulanmış bileşenler korunur. Seslen veya DFKI bir ses parçasını dört saniyede hazırlayamazsa daha mekanik bir yedek ses olan eSpeak NG tr+m3 devreye girer. Geciken ses ayrıca oynatılmaz. Bu paket kişisel ve ticari olmayan kullanım içindir. Qwen3.5 genel amaçlıdır. Beta 5’ten geçerken yalnızca eski uygulama modelinin kopyası yeni model doğrulandıktan sonra kaldırılır.
 
 ## Gizlilik
 

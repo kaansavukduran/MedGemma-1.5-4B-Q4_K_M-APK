@@ -416,7 +416,7 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
                         muted -> "Medya sesi kapalı. Dinlemek için sesi açın."
                         unavailable -> "Ses şu an meşgul. Biraz sonra tekrar deneyin."
                         saveError -> "Sohbet kaydedilemedi. Telefonda boş alanı kontrol edin."
-                        fallback -> "Seçtiğiniz ses açılamadı. Yedek ses kullanıldı."
+                        fallback -> "Seçilen ses zamanında hazırlanamadı. Yedek ses kullanıldı."
                         test -> "Doğal ses denemesi bitti."
                         else -> ""
                     }

@@ -19,6 +19,7 @@ object Voice {
     private external fun phonemes(utf8: ByteArray): ByteArray?
     private external fun shutdown()
 
+    private val timed=TimedSpeech()
     private var ready = false
     private var session: OrtSession? = null
     private var symbols: Map<String, Long> = emptyMap()
@@ -73,23 +74,17 @@ object Voice {
                 if (space > from) space else from + 160
             }
             val bytes = clean.substring(from, end).trim().toByteArray()
-            val natural = if (speaker == Speaker.DFKI) null else try {
-                Seslen.speak(context, bytes.decodeToString(), ratio, speaker)
-            } catch (_: Exception) {
-                Seslen.close()
-                fallbackUsed = true
-                null
-            } catch (_: LinkageError) {
-                fallbackUsed = true
-                null
-            }
-            val pcm = natural ?: if (highQuality(context)) {
-                try {
-                    neural(context, bytes, ratio)
-                } catch (_: Exception) {
-                    fallback(context)
-                } catch (_: LinkageError) {
-                    fallback(context)
+            // Only this caller touches eSpeak. The ONNX worker never holds the eSpeak lock.
+            val pcm=if(fallbackUsed) null else if(speaker!=Speaker.DFKI) {
+                timed.render {
+                    try { Seslen.speak(context,bytes.decodeToString(),ratio,speaker) }
+                    catch(_:Exception) { Seslen.close();null }
+                }
+            } else if(highQuality(context)) {
+                val ids=runCatching { encode(context,bytes) }.getOrNull()
+                if(ids==null) null else timed.render {
+                    try { neural(context,ids,ratio) }
+                    catch(_:Exception) { fallback(context) }
                 }
             } else null
             if (pcm == null) fallbackUsed = true
@@ -140,8 +135,7 @@ object Voice {
         return ids.toLongArray()
     }
 
-    private fun neural(context: Context, text: ByteArray, speed: Float): ShortArray {
-        val ids = encode(context, text)
+    private fun neural(context: Context, ids: LongArray, speed: Float): ShortArray {
         val env = OrtEnvironment.getEnvironment()
         val engine = session ?: OrtSession.SessionOptions().use { options ->
             options.setIntraOpNumThreads(2)
@@ -173,11 +167,13 @@ object Voice {
 
     @Synchronized
     fun close() {
-        Seslen.close()
-        session?.close()
-        session = null
+        timed.afterRendering {
+            Seslen.close()
+            session?.close()
+            session = null
+            failedAt = null
+        }
         if (ready) shutdown()
         ready = false
-        failedAt = null
     }
 }
