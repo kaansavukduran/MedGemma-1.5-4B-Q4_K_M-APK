@@ -17,6 +17,17 @@ def wait(label, seconds=60, checked=None):
         labels=[n.get('text') for n in nodes if n.get('text')]
         print(labels,[(n.get('content-desc'),n.get('checked'),n.get('bounds')) for n in nodes if n.get('checkable')=='true'],flush=True)
         assert not any('dosyasını seç' in t for t in labels)
+        # On Android 11 Compose can expose a switch label and its checked
+        # state on different nodes. Resolve the actual interactive container.
+        if label in ('Düşünme','Sesli oku') and checked is not None:
+            switches=[n for n in nodes if n.get('checkable')=='true' and n.get('enabled')=='true']
+            if len(switches)==2:
+                switches.sort(key=lambda n:int(re.findall(r'\d+',n.get('bounds'))[0]))
+                target=switches[0 if label=='Düşünme' else 1]
+                if target.get('checked')==str(checked).lower():
+                    a,b,c,d=map(int,re.findall(r'\d+',target.get('bounds')))
+                    return ((a+c)//2,(b+d)//2)
+            continue
         for n in sorted(nodes, key=lambda node: node.get('content-desc')!=label):
             if label in (n.get('text') or '').splitlines() or n.get('class')==label or n.get('content-desc')==label:
                 if checked is not None and n.get('checked')!=str(checked).lower():
