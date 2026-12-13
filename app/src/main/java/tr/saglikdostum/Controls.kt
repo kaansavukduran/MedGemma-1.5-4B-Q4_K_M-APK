@@ -122,7 +122,7 @@ private fun Status(s:Session) {
         Mode.THINK -> when {
             s.stream.isNotEmpty() -> "Yazıyorum…"
             s.attachment!=null -> "Eki inceliyorum…"
-            s.thinking -> "Düşünüyorum…"
+            s.chatModel.supportsThinking && s.thinking -> "Düşünüyorum…"
             else -> "Yanıt hazırlıyorum"
         }
         Mode.SYNTH -> "Ses hazırlanıyor…"
@@ -263,7 +263,11 @@ fun TalkScreen(s:Session, listen:()->Unit) {
         if(!busy) {
             Row(Modifier.fillMaxWidth().padding(bottom=5.dp),verticalAlignment=Alignment.CenterVertically,
                 horizontalArrangement=Arrangement.spacedBy(16.dp)) {
-                QuickSwitch("Düşünme",if(s.thinking) "Açık" else "Kapalı",s.thinking,s::toggleThinking)
+                if(!s.chatModel.supportsThinking) {
+                    TextButton(onClick={ dismiss();s.openSetup() },modifier=Modifier.weight(1f).heightIn(min=56.dp)) {
+                        Label("MedGemma 4B",16,Accent,true)
+                    }
+                } else QuickSwitch("Düşünme",if(s.thinking) "Açık" else "Kapalı",s.thinking,s::toggleThinking)
                 QuickSwitch("Sesli oku","Yapay ses · ${s.speaker.label}",s.autoRead,s::toggleRead)
             }
             OutlinedTextField(leadingIcon={ AttachmentButton(s,::dismiss) },value=s.draft,onValueChange={s.draft=it},modifier=Modifier.fillMaxWidth().focusRequester(request),

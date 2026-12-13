@@ -1,13 +1,13 @@
 # Sağlık Dostum bileşenleri
 
-Bu projenin uygulama kodu [GPL-3.0](LICENSE) ile sunuluyor. Diğer bileşenlerin kendi koşulları geçerlidir. Lisanslar [assets/licenses](app/src/main/assets/licenses) altında ve APK içindedir. Sürüm ve kaynak dosyası özetleri scripts dizinindedir.
+Bu projenin uygulama kodu [GPL-3.0](LICENSE) ile sunuluyor. Diğer bileşenlerin kendi koşulları geçerlidir. Lisanslar [assets/licenses](app/src/main/assets/licenses) altında ve APK içindedir. Sürüm ve kaynak dosyası özetleri scripts dizinindedir. Qwen ve Huihui yalnızca önceki kurulumdan korunur.
 
 | Bileşen | Kaynak ve sağlayıcı | Kullanım ve koşul |
 |---|---|---|
 | Huihui-Qwen3.5-0.8B-abliterated | [huihui-ai](https://huggingface.co/huihui-ai/Huihui-Qwen3.5-0.8B-abliterated), [mradermacher GGUF](https://huggingface.co/mradermacher/Huihui-Qwen3.5-0.8B-abliterated-GGUF) | Q4_K_M, [Apache 2.0](app/src/main/assets/licenses/qwen35.txt) |
 | Qwen3.5 0,8B | [Qwen Team](https://huggingface.co/Qwen/Qwen3.5-0.8B), [Unsloth GGUF](https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF) | Q4_K_M, [Apache 2.0](app/src/main/assets/licenses/qwen35.txt) |
 | Qwen3.5 2B | [Qwen Team](https://huggingface.co/Qwen/Qwen3.5-2B), [Unsloth GGUF](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF) | Q4_K_M ve mmproj-F16, [Apache 2.0](app/src/main/assets/licenses/qwen35.txt) |
-| MedGemma 1.5 4B IT · Beta 5 ve öncesi | [Google](https://huggingface.co/google/medgemma-1.5-4b-it), [Unsloth GGUF](https://huggingface.co/unsloth/medgemma-1.5-4b-it-GGUF) | Q4_K_M, önceki sürümlerde. [HAI-DEF](https://developers.google.com/health-ai-developer-foundations/terms) |
+| MedGemma 1.5 4B IT | [Google](https://huggingface.co/google/medgemma-1.5-4b-it), [Unsloth GGUF](https://huggingface.co/unsloth/medgemma-1.5-4b-it-GGUF) | Q4_K_M ve F16 görsel kodlayıcı, Beta 10. [HAI-DEF](https://developers.google.com/health-ai-developer-foundations/terms) |
 | llama.cpp | [ggml](https://github.com/ggml-org/llama.cpp) | MIT, metin üretimi ve mtmd görsel işleme |
 | Vosk 0.3.75 ve vosk-model-small-tr-0.3 | [Alpha Cephei](https://alphacephei.com/vosk/models), [Vosk API](https://github.com/alphacep/vosk-api) | Apache-2.0, çevrimdışı canlı konuşma taslağı |
 | Whisper Base | [OpenAI](https://github.com/openai/whisper), [GGML](https://huggingface.co/ggerganov/whisper.cpp) | MIT, Türkçe konuşma tanıma |

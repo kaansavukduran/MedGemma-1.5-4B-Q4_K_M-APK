@@ -18,7 +18,7 @@ internal class Attachment(
         else -> "Metin dosyası"
     }
     val suggestion=if(pdf==null && picture!=null) "Fotoğrafta ne görüyorsunuz?" else "Bu metni kısaca özetler misiniz?"
-    fun image(context:Context):Llm.Image? {
+    fun image(context:Context,projector:Model):Llm.Image? {
         val bitmap=picture ?: return null
         val w=bitmap.width
         val h=bitmap.height
@@ -33,7 +33,7 @@ internal class Attachment(
                 bytes[n++]=c.toByte()
             }
         }
-        return Llm.Image(bytes,w,h,Model.VISION.path(context).path)
+        return Llm.Image(bytes,w,h,projector.path(context).path)
     }
 }
 

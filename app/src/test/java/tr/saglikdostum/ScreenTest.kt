@@ -20,6 +20,7 @@ class ScreenTest {
     // Reopen settings on the same application and clean that store after each test.
     @After fun clearOptions() {
         val s=androidx.lifecycle.ViewModelProvider(rule.activity)[Session::class.java]
+        for(m in listOf(Model.QWEN,Model.VISION,Model.HUIHUI,Model.FAST)) m.path(s.getApplication()).delete()
         s.getApplication<android.app.Application>().getSharedPreferences("options",0).edit().clear().commit()
     }
     private fun shot(name:String) {
@@ -188,8 +189,25 @@ class ScreenTest {
         rule.runOnIdle { Assert.assertEquals(Speaker.SERDAR,Session(s.getApplication()).speaker) }
     }
 
+    private fun previousModels(s:Session) {
+        for(m in listOf(Model.QWEN,Model.VISION,Model.HUIHUI,Model.FAST)) {
+            java.io.RandomAccessFile(m.path(s.getApplication()),"rw").use { it.setLength(m.bytes) }
+        }
+    }
+
+    @Test fun freshInstallUsesMedGemmaWithoutThinkingSwitch() {
+        val s=prepared()
+        rule.onNodeWithContentDescription("Düşünme").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Sesli oku").assertIsOn()
+        rule.onNodeWithText("MedGemma 4B").performClick()
+        rule.onNodeWithText(ChatModel.MED.label).assertIsSelected()
+        rule.onNodeWithText(ChatModel.FAST.label).assertDoesNotExist()
+        rule.runOnIdle { Assert.assertEquals(listOf(ChatModel.MED),s.availableModels) }
+    }
+
     @Test fun independentThinkingPreference() {
         val s=prepared()
+        rule.runOnIdle { previousModels(s);s.chooseModel(ChatModel.FAST) }
         val control=rule.onNodeWithContentDescription("Düşünme")
         val audio=rule.onNodeWithContentDescription("Sesli oku")
         control.assertIsDisplayed().assertIsOff()
@@ -295,14 +313,15 @@ class ScreenTest {
     }
     @Test fun modelChoicePersistsSeparately() {
         val s=prepared()
+        rule.runOnIdle { previousModels(s) }
         rule.onNodeWithContentDescription("Ayarlar").performClick()
-        rule.onNodeWithText(ChatModel.FAST.label).performScrollTo().assertIsSelected()
+        rule.onNodeWithText(ChatModel.MED.label).performScrollTo().assertIsSelected()
+        shot("models")
         for(choice in listOf(ChatModel.STANDARD,ChatModel.FAST,ChatModel.HUIHUI)) {
             rule.onNodeWithText(choice.label).performScrollTo().performClick().assertIsSelected()
             rule.runOnIdle { Assert.assertEquals(choice,Session(s.getApplication()).chatModel) }
         }
         rule.onNodeWithText(ChatModel.FAST.label).assertIsNotSelected()
-        shot("models")
         rule.onNodeWithText("Konuşma ekranını aç").performScrollTo().performClick()
         rule.runOnIdle {
             val restored=Session(s.getApplication())
@@ -353,7 +372,8 @@ class ScreenTest {
         drain(s)
         rule.runOnIdle {
             Assert.assertFalse(photo.exists())
-            val rgb=requireNotNull(s.attachment?.image(context)) { s.notice }
+            val rgb=requireNotNull(s.attachment?.image(context,s.chatModel.projector)) { s.notice }
+            Assert.assertEquals(Model.MEDVISION.path(context).path,rgb.projector)
             Assert.assertEquals(768,rgb.width)
             Assert.assertEquals(512,rgb.height)
             Assert.assertTrue((rgb.rgb[0].toInt() and 255)>245)

@@ -23,11 +23,17 @@ class PolicyTest {
         Answers.withThinkingRetry(false) { calls.add(it); echo }
         assertEquals(listOf(false),calls)
     }
-    @Test fun oldSpeedPreferenceMapsToTheSameModel() {
-        assertEquals(ChatModel.FAST,ChatModel.restore(null,true))
-        assertEquals(ChatModel.STANDARD,ChatModel.restore(null,false))
-        assertEquals(ChatModel.STANDARD,ChatModel.restore("unknown",false))
-        assertEquals(ChatModel.HUIHUI,ChatModel.restore("HUIHUI",true))
+    @Test fun defaultAndUnavailableModelsUseMedGemma() {
+        assertEquals(ChatModel.MED,ChatModel.restore(null,ChatModel.entries))
+        assertEquals(ChatModel.MED,ChatModel.restore("FAST",listOf(ChatModel.MED)))
+        assertEquals(ChatModel.MED,ChatModel.restore("unknown",ChatModel.entries))
+        assertEquals(ChatModel.HUIHUI,ChatModel.restore("HUIHUI",ChatModel.entries))
+        assertEquals(Model.MED,ChatModel.MED.resolve(true))
+        assertEquals(Model.MED,ChatModel.MED.resolve(false))
+        assertEquals(Model.MEDVISION,ChatModel.MED.projector)
+        assertFalse(ChatModel.MED.supportsThinking)
+        assertTrue(Model.required.containsAll(listOf(Model.MED,Model.MEDVISION)))
+        assertFalse(Model.required.contains(Model.QWEN))
     }
     @Test fun visualTurnsDoNotChangeTheChosenTextModel() {
         for((choice,weights) in mapOf(ChatModel.FAST to Model.FAST,ChatModel.STANDARD to Model.QWEN,ChatModel.HUIHUI to Model.HUIHUI)) {

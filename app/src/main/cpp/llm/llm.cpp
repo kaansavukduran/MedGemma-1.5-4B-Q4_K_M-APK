@@ -25,6 +25,7 @@ std::once_flag backend;
 std::atomic<bool> stop{false};
 Model model{nullptr, llama_model_free};
 std::string loadedPath;
+bool gemma = false; // Protected by gate, like the loaded model.
 
 bool interrupted(void *) { return stop.load(std::memory_order_relaxed); }
 bool keepLoading(float, void *) { return !interrupted(nullptr); }
@@ -46,7 +47,8 @@ std::string infer(JNIEnv *env, jobject sink, const std::string &prompt, int maxT
                   jbyteArray rgb, int width, int height, const std::string &projector) {
     if (!model || prompt.empty() || maxTokens <= 0) return {};
     const auto *vocab = llama_model_get_vocab(model.get());
-    // Qwen3.5 ChatML. Dictated or pasted text must not introduce control tokens.
+    if (gemma) thinking = false;
+    // Dictated or pasted text must not introduce control tokens.
     std::vector<llama_token> input(kContextLimit);
     int used = 0;
     const auto append = [&](const std::string &text, bool parseSpecial) {
@@ -60,9 +62,10 @@ std::string infer(JNIEnv *env, jobject sink, const std::string &prompt, int maxT
     const auto split = prompt.find('\n');
     const std::string system = split == std::string::npos ? "" :
         "<|im_start|>system\n" + prompt.substr(0,split) + "<|im_end|>\n";
-    const auto user = split == std::string::npos ? prompt : prompt.substr(split+1);
-    const auto prefix = system + "<|im_start|>user\n";
-    const std::string suffix = std::string("<|im_end|>\n<|im_start|>assistant\n") +
+    const auto user = gemma || split == std::string::npos ? prompt : prompt.substr(split+1);
+    const std::string prefix = gemma ? "<start_of_turn>user\n" : system + "<|im_start|>user\n";
+    const std::string suffix = gemma ? "<end_of_turn>\n<start_of_turn>model\n" :
+        std::string("<|im_end|>\n<|im_start|>assistant\n") +
         (thinking ? "<think>\n" : "<think>\n\n</think>\n\n");
     std::unique_ptr<mtmd_context, decltype(&mtmd_free)> vision(nullptr, mtmd_free);
     std::unique_ptr<mtmd_input_chunks, decltype(&mtmd_input_chunks_free)> chunks(nullptr, mtmd_input_chunks_free);
@@ -87,14 +90,21 @@ std::string infer(JNIEnv *env, jobject sink, const std::string &prompt, int maxT
         auto safe = user;
         std::replace(safe.begin(),safe.end(),'<',' ');
         const auto content = prefix + mtmd_default_marker() + "\n" + safe + suffix;
-        mtmd_input_text text{content.c_str(),false,true};
+        mtmd_input_text text{content.c_str(),gemma,true};
         if (!image || !chunks || mtmd_tokenize(vision.get(),chunks.get(),&text,&image,1)) return {};
         used = static_cast<int>(mtmd_helper_get_n_tokens(chunks.get()));
-    } else if (!append(prefix,true) || !append(user,false) || !append(suffix,true)) return {};
+    } else {
+        if (gemma) {
+            const auto bos = llama_vocab_bos(vocab);
+            if (bos == LLAMA_TOKEN_NULL) return {};
+            input[used++] = bos;
+        }
+        if (!append(prefix,true) || !append(user,false) || !append(suffix,true)) return {};
+    }
 
-    llama_token closeTag, openTag;
-    if (llama_tokenize(vocab,"</think>",8,&closeTag,1,false,true)!=1 ||
-        llama_tokenize(vocab,"<think>",7,&openTag,1,false,true)!=1) return {};
+    llama_token closeTag = LLAMA_TOKEN_NULL, openTag = LLAMA_TOKEN_NULL;
+    if (!gemma && (llama_tokenize(vocab,"</think>",8,&closeTag,1,false,true)!=1 ||
+        llama_tokenize(vocab,"<think>",7,&openTag,1,false,true)!=1)) return {};
     // Separate budgets so a long reasoning phase cannot consume the answer.
     const int budget = std::min(maxTokens, 384);
     const int extra = thinking ? 128 : 0;
@@ -208,7 +218,8 @@ Java_tr_saglikdostum_Llm_nativeLoad(JNIEnv *env, jobject, jbyteArray bytes) {
         if (!next || interrupted(nullptr)) return JNI_FALSE;
         char arch[64] = {};
         if (llama_model_meta_val_str(next.get(), "general.architecture", arch, sizeof(arch)) <= 0 ||
-            std::string(arch) != "qwen35") return JNI_FALSE;
+            (std::string(arch) != "qwen35" && std::string(arch) != "gemma3")) return JNI_FALSE;
+        gemma = std::string(arch) == "gemma3";
         loadedPath = path;
         model = std::move(next);
         return JNI_TRUE;

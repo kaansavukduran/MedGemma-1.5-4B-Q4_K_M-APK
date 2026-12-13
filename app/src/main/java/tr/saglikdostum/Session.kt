@@ -163,21 +163,22 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
         begin(typed=input)
     }
     var replay by mutableStateOf(false)
-    var accepted by mutableStateOf(prefs.getBoolean("setupAccepted",prefs.getBoolean("hai20241115",false)))
-    var hasModel by mutableStateOf(Model.entries.all { it.installed(app) })
+    var accepted by mutableStateOf(prefs.getBoolean("hai20241115",false))
+    var hasModel by mutableStateOf(Model.required.all { it.installed(app) })
     var setup by mutableStateOf(false)
     var notice by mutableStateOf("")
     var progress by mutableIntStateOf(-1)
     var speed by mutableIntStateOf(prefs.getInt("speed",90))
     var pause by mutableIntStateOf(prefs.getInt("pause",2500))
     var limit by mutableIntStateOf(prefs.getInt("limit",3))
-    var chatModel by mutableStateOf(ChatModel.restore(prefs.getString("chatModel",null),prefs.getBoolean("fast",true)))
+    val availableModels get()=ChatModel.entries.filter { it.available(app) }
+    var chatModel by mutableStateOf(ChatModel.restore(prefs.getString("modelWithMedGemma",null),availableModels))
         private set
 
     fun chooseModel(choice:ChatModel) {
-        if(active || progress>=0 || chatModel==choice) return
+        if(active || progress>=0 || chatModel==choice || !choice.available(app)) return
         chatModel=choice
-        prefs.edit().putString("chatModel",choice.name).apply()
+        prefs.edit().putString("modelWithMedGemma",choice.name).apply()
     }
     var low by mutableStateOf(prefs.getBoolean("low",false))
     var latency by mutableLongStateOf(0)
@@ -213,7 +214,7 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
     }
     init { if(accepted && !hasModel) prepare() }
     fun accept() {
-        prefs.edit().putBoolean("setupAccepted",true).apply()
+        prefs.edit().putBoolean("hai20241115",true).putBoolean("setupAccepted",true).apply()
         accepted=true
         prepare()
     }
@@ -222,7 +223,7 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
         notice="";progress=0
         executor.execute {
             try {
-                val missing=Model.entries.filterNot { it.installed(app) }
+                val missing=Model.required.filterNot { it.installed(app) }
                 val total=missing.sumOf { it.bytes }
                 var done=0L
                 for(model in missing) {
@@ -232,10 +233,7 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
                     }
                     done+=model.bytes
                 }
-                check(Model.entries.all { it.installed(app) })
-                // Only the old bundled model is obsolete. Keep encrypted chats and preferences.
-                val legacy=java.io.File(app.filesDir,"medgemma.gguf")
-                if(legacy.length()==2489894976L) legacy.delete()
+                check(Model.required.all { it.installed(app) })
                 ui.post { hasModel=true;progress=-1;notice="" }
             } catch(e:Exception) {
                 val msg=if(e is IllegalArgumentException) e.message else null
@@ -263,7 +261,8 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
         }
         val read=autoRead || test || again
         val file=if(test || again) null else attachment
-        val model=chatModel.resolve(file?.picture!=null)
+        val choice=chatModel
+        val model=choice.resolve(file?.picture!=null)
         working=true
         started=SystemClock.elapsedRealtime()
         preview="";previewFailed=false;level=0f
@@ -272,7 +271,7 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
             question=typed;answer="";if(file==null) draft="";replay=false
         }
         notice=if(test) "Ses deneniyor…" else ""
-        val think=thinking
+        val think=thinking && choice.supportsThinking
         val selected=speaker
         val saveChat=keep
         val chatId=thread
@@ -367,7 +366,7 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
                             checkTurn()
                             var shown=""
                             val prompt=Answers.prompt(question,history,sentences,file!=null,file?.text)
-                            val image=file?.image(app)
+                            val image=file?.image(app,choice.projector)
                             val raw=Answers.withThinkingRetry(think) { useThinking ->
                                 checkTurn()
                                 Llm.generate(prompt,48+40*sentences,threads,useThinking,image,sentences) { text ->
