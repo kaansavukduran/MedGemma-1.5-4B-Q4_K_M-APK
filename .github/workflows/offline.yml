@@ -47,10 +47,10 @@ jobs:
         run: |
           set -euo pipefail
           sed -i '/^disk.dataPartition.size/d' "$ANDROID_AVD_HOME/health.avd/config.ini"
-          echo 'disk.dataPartition.size=12G' >> "$ANDROID_AVD_HOME/health.avd/config.ini"
+          echo 'disk.dataPartition.size=24G' >> "$ANDROID_AVD_HOME/health.avd/config.ini"
           adb start-server
           "$ANDROID_HOME/emulator/emulator" -accel-check
-          nohup "$ANDROID_HOME/emulator/emulator" -avd health -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader -no-metrics -feature -Vulkan -partition-size 12288 -memory 4096 > "$RUNNER_TEMP/emu.log" 2>&1 &
+          nohup "$ANDROID_HOME/emulator/emulator" -avd health -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader -no-metrics -feature -Vulkan -partition-size 24576 -memory 4096 > "$RUNNER_TEMP/emu.log" 2>&1 &
           trap 'tail -35 "$RUNNER_TEMP/emu.log"' ERR
           pid=$!
           sleep 5
