@@ -12,9 +12,12 @@ const previous = release("0.11.0-beta.4", 1396323587, "a2402b1c4c53019939d83b558
 const beta5 = release("0.12.0-beta.5", 1559133733, "a00633c645de2bd58259239bc79f74af3ee6561695f99f9d97874b7b471db704");
 
 // Beta 6 fits in one release asset. Keep the older two-part download links valid.
-const current = release("0.13.1-beta.6", 1909213638, "5df3daf3c7031eb838f62357ebd8e12b44101fbcbb5dd1a806157ce68f8deaff");
+const beta6 = release("0.13.1-beta.6", 1909213638, "5df3daf3c7031eb838f62357ebd8e12b44101fbcbb5dd1a806157ce68f8deaff");
+beta6.size = beta6.part;
+beta6.origin = beta6.origin.replace(/origin-$/, beta6.file);
+
+const current = release("0.14.0-beta.7", 2577832846, "0673b2f4506d1c456434db554b460b402ab66daea847083d6dc8f7da282e41ea");
 current.size = current.part;
-current.origin = current.origin.replace(/origin-$/, current.file);
 
 function bounds(header, size) {
   const match = /^bytes=(\d*)-(\d*)$/.exec(header);
@@ -75,9 +78,9 @@ input{width:100%;padding:12px;margin-top:14px;font-size:16px}
 <svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true"><path fill="#ff8147" d="M24 44C20 39 2 27 2 15A12 12 0 0 1 24 9A12 12 0 0 1 46 15C46 27 28 39 24 44Z"/><path fill="none" stroke="#15161b" stroke-width="3.1" stroke-linecap="round" d="M12 18v3m6-8v13m6-10v16m6-20v14m6-9v4"/></svg>
 <h1>Sağlık Dostum</h1>
 </header>
-<p>Sol alttan Düşünme’yi açıp kapatın. Yanıtı ekranda takip edin, yazı bitince dinleyin.</p>
+<p>Yazı alanının solundaki <b>+</b> ile fotoğraf çekin, galeriden seçin veya PDF ve TXT ekleyin. Sorunuzu yazın ya da sesle sorun.</p>
 <a id="apk" href="/indir" download="${file}"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>APK’yı indir</a>
-<p class="small">Android · 1,91 GB · Beta 6<br>İndirmeden önce 8 GB boş alan önerilir.</p>
+<p class="small">Android · 2,58 GB · Beta 7<br>İndirmeden önce 9 GB boş alan önerilir.</p>
 <p id="msg" role="status"></p>
 <details><summary>Yeni yapay sesleri dinle</summary>
 <div>Ege<audio aria-label="Ege" preload="none" controls src="https://raw.githubusercontent.com/kaansavukduran/MedGemma-1.5-4B-Q4_K_M-APK/v0.12.0-beta.5/docs/audio/ege.mp3"></audio></div>
@@ -125,7 +128,9 @@ apk.addEventListener('click',()=>{
 // tiny ZIP entry headers to keep redirects and subrequests below Worker limits.
 const sources = {"whisper": ["https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin", 147951465], "qwen35": ["https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf", 1280835840], "dfki": ["https://huggingface.co/rhasspy/piper-voices/resolve/787e2bde51f316fdd6727dbe37b765f37c766413/tr/tr_TR/dfki/medium/tr_TR-dfki-medium.onnx", 63221984], "metin": ["https://huggingface.co/seslen-tr/seslen-tts/resolve/1fcd8654817378f99ebcb79ca79e6187ea06404f/metin.onnx", 78259392], "ses": ["https://huggingface.co/seslen-tr/seslen-tts/resolve/1fcd8654817378f99ebcb79ca79e6187ea06404f/ses.onnx", 247289667], "base": ["https://raw.githubusercontent.com/kaansavukduran/MedGemma-1.5-4B-Q4_K_M-APK/0e7afa92635e0f490f0d73a8de241454c6e09ec34a85242ef8c2ce7ec730acb4/signed/base", 91655290]};
 const segments = [["base", 53526192, 0], ["whisper", 147951465, 0], ["base", 38105679, 53526192], ["qwen35", 134217728, 0], ["base", 64, "UEsDBBQAAAAAAAAAIQCyB4W/AAAACAAAAAgcAAYAYXNzZXRzL29mZmxpbmUvcXdlbjM1LmdndWYuMTXZAgAEAA=="], ["qwen35", 134217728, 134217728], ["base", 64, "UEsDBBQAAAAAAAAAIQCo75luAAAACAAAAAgcAAYAYXNzZXRzL29mZmxpbmUvcXdlbjM1LmdndWYuMjXZAgAEAA=="], ["qwen35", 134217728, 268435456], ["base", 64, "UEsDBBQAAAAAAAAAIQDA/ogMAAAACAAAAAgcAAYAYXNzZXRzL29mZmxpbmUvcXdlbjM1LmdndWYuMzXZAgAEAA=="], ["qwen35", 134217728, 402653184], ["base", 64, "UEsDBBQAAAAAAAAAIQBLXlOtAAAACAAAAAgcAAYAYXNzZXRzL29mZmxpbmUvcXdlbjM1LmdndWYuNDXZAgAEAA=="], ["qwen35", 134217728, 536870912], ["base", 64, "UEsDBBQAAAAAAAAAIQBxMPMWAAAACAAAAAgcAAYAYXNzZXRzL29mZmxpbmUvcXdlbjM1LmdndWYuNTXZAgAEAA=="], ["qwen35", 134217728, 671088640], ["base", 64, "UEsDBBQAAAAAAAAAIQCtOn/cAAAACAAAAAgcAAYAYXNzZXRzL29mZmxpbmUvcXdlbjM1LmdndWYuNjXZAgAEAA=="], ["qwen35", 134217728, 805306368], ["base", 64, "UEsDBBQAAAAAAAAAIQCCwAy5AAAACAAAAAgcAAYAYXNzZXRzL29mZmxpbmUvcXdlbjM1LmdndWYuNzXZAgAEAA=="], ["qwen35", 134217728, 939524096], ["base", 64, "UEsDBBQAAAAAAAAAIQBZnWOkAAAACAAAAAgcAAYAYXNzZXRzL29mZmxpbmUvcXdlbjM1LmdndWYuODXZAgAEAA=="], ["qwen35", 134217728, 1073741824], ["base", 64, "UEsDBBQAAAAAAAAAIQDq3KWWAAFYBAABWAQcAAYAYXNzZXRzL29mZmxpbmUvcXdlbjM1LmdndWYuOTXZAgAEAA=="], ["qwen35", 72876288, 1207959552], ["base", 64, "UEsDBBQAAAAAAAAAIQDsO3mZ4LDEA+CwxAMaAAgAYXNzZXRzL29mZmxpbmUvZGZraS5vbm54LjA12QQABAAAAA=="], ["dfki", 63221984, 0], ["base", 64, "UEsDBBQAAAAAAAAAIQDpKROawCSqBMAkqgQbAAcAYXNzZXRzL29mZmxpbmUvbWV0aW4ub25ueC4wNdkDAAQAAA=="], ["metin", 78259392, 0], ["base", 64, "UEsDBBQAAAAAAAAAIQBN09StAAAACAAAAAgZAAkAYXNzZXRzL29mZmxpbmUvc2VzLm9ubnguMDXZBQAEAAAAAA=="], ["ses", 134217728, 0], ["base", 64, "UEsDBBQAAAAAAAAAIQBs/vCGQ1e9BkNXvQYZAAkAYXNzZXRzL29mZmxpbmUvc2VzLm9ubnguMTXZBQAEAAAAAA=="], ["ses", 113071939, 134217728], ["base", 22587, 91632703]];
-async function transfer(first,last,writable) {
+beta6.manifest = {sources,segments};
+current.manifest = {sources: {"whisper": ["https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin", 147951465], "qwen35": ["https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf", 1280835840], "mmproj": ["https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/mmproj-F16.gguf", 668227264], "dfki": ["https://huggingface.co/rhasspy/piper-voices/resolve/787e2bde51f316fdd6727dbe37b765f37c766413/tr/tr_TR/dfki/medium/tr_TR-dfki-medium.onnx", 63221984], "metin": ["https://huggingface.co/seslen-tr/seslen-tts/resolve/1fcd8654817378f99ebcb79ca79e6187ea06404f/metin.onnx", 78259392], "ses": ["https://huggingface.co/seslen-tr/seslen-tts/resolve/1fcd8654817378f99ebcb79ca79e6187ea06404f/ses.onnx", 247289667], "base": ["https://raw.githubusercontent.com/kaansavukduran/MedGemma-1.5-4B-Q4_K_M-APK/82a442e7c0c0e4a812544a554e1ea22ee6a7ecfd345436a1eb5160dd81ab6f79/signed/base", 92047234]}, segments: [["base", 53919424, 0], ["whisper", 147951465, 0], ["base", 38106179, 53919424], ["qwen35", 134217728, 0], ["base", 64, "UEsDBBQAAAAAAAAAIQCyB4W/AAAACAAAAAgcAAYAYXNzZXRzL29mZmxpbmUvcXdlbjM1LmdndWYuMTXZAgAEAA=="], ["qwen35", 134217728, 134217728], ["base", 64, "UEsDBBQAAAAAAAAAIQCo75luAAAACAAAAAgcAAYAYXNzZXRzL29mZmxpbmUvcXdlbjM1LmdndWYuMjXZAgAEAA=="], ["qwen35", 134217728, 268435456], ["base", 64, "UEsDBBQAAAAAAAAAIQDA/ogMAAAACAAAAAgcAAYAYXNzZXRzL29mZmxpbmUvcXdlbjM1LmdndWYuMzXZAgAEAA=="], ["qwen35", 134217728, 402653184], ["base", 64, "UEsDBBQAAAAAAAAAIQBLXlOtAAAACAAAAAgcAAYAYXNzZXRzL29mZmxpbmUvcXdlbjM1LmdndWYuNDXZAgAEAA=="], ["qwen35", 134217728, 536870912], ["base", 64, "UEsDBBQAAAAAAAAAIQBxMPMWAAAACAAAAAgcAAYAYXNzZXRzL29mZmxpbmUvcXdlbjM1LmdndWYuNTXZAgAEAA=="], ["qwen35", 134217728, 671088640], ["base", 64, "UEsDBBQAAAAAAAAAIQCtOn/cAAAACAAAAAgcAAYAYXNzZXRzL29mZmxpbmUvcXdlbjM1LmdndWYuNjXZAgAEAA=="], ["qwen35", 134217728, 805306368], ["base", 64, "UEsDBBQAAAAAAAAAIQCCwAy5AAAACAAAAAgcAAYAYXNzZXRzL29mZmxpbmUvcXdlbjM1LmdndWYuNzXZAgAEAA=="], ["qwen35", 134217728, 939524096], ["base", 64, "UEsDBBQAAAAAAAAAIQBZnWOkAAAACAAAAAgcAAYAYXNzZXRzL29mZmxpbmUvcXdlbjM1LmdndWYuODXZAgAEAA=="], ["qwen35", 134217728, 1073741824], ["base", 64, "UEsDBBQAAAAAAAAAIQDq3KWWAAFYBAABWAQcAAYAYXNzZXRzL29mZmxpbmUvcXdlbjM1LmdndWYuOTXZAgAEAA=="], ["qwen35", 72876288, 1207959552], ["base", 64, "UEsDBBQAAAAAAAAAIQCIm5SQAAAACAAAAAgcAAYAYXNzZXRzL29mZmxpbmUvbW1wcm9qLmdndWYuMDXZAgAEAA=="], ["mmproj", 134217728, 0], ["base", 64, "UEsDBBQAAAAAAAAAIQBJxbT3AAAACAAAAAgcAAYAYXNzZXRzL29mZmxpbmUvbW1wcm9qLmdndWYuMTXZAgAEAA=="], ["mmproj", 134217728, 134217728], ["base", 64, "UEsDBBQAAAAAAAAAIQD3b5XZAAAACAAAAAgcAAYAYXNzZXRzL29mZmxpbmUvbW1wcm9qLmdndWYuMjXZAgAEAA=="], ["mmproj", 134217728, 268435456], ["base", 64, "UEsDBBQAAAAAAAAAIQBBsRwPAAAACAAAAAgcAAYAYXNzZXRzL29mZmxpbmUvbW1wcm9qLmdndWYuMzXZAgAEAA=="], ["mmproj", 134217728, 402653184], ["base", 64, "UEsDBBQAAAAAAAAAIQCQbcrpwFbUB8BW1AccAAYAYXNzZXRzL29mZmxpbmUvbW1wcm9qLmdndWYuNDXZAgAEAA=="], ["mmproj", 131356352, 536870912], ["base", 64, "UEsDBBQAAAAAAAAAIQDsO3mZ4LDEA+CwxAMaAAgAYXNzZXRzL29mZmxpbmUvZGZraS5vbm54LjA12QQABAAAAA=="], ["dfki", 63221984, 0], ["base", 64, "UEsDBBQAAAAAAAAAIQDpKROawCSqBMAkqgQbAAcAYXNzZXRzL29mZmxpbmUvbWV0aW4ub25ueC4wNdkDAAQAAA=="], ["metin", 78259392, 0], ["base", 64, "UEsDBBQAAAAAAAAAIQBN09StAAAACAAAAAgZAAkAYXNzZXRzL29mZmxpbmUvc2VzLm9ubnguMDXZBQAEAAAAAA=="], ["ses", 134217728, 0], ["base", 64, "UEsDBBQAAAAAAAAAIQBs/vCGQ1e9BkNXvQYZAAkAYXNzZXRzL29mZmxpbmUvc2VzLm9ubnguMTXZBQAEAAAAAA=="], ["ses", 113071939, 134217728], ["base", 20479, 92026755]]};
+async function transfer(first,last,writable,{sources,segments}) {
   let cursor=0;
   for(const [key,length,offset] of segments) {
     const start=Math.max(0,first-cursor), finish=Math.min(length-1,last-cursor);
@@ -151,7 +156,7 @@ export default {
     if (!["GET", "HEAD"].includes(request.method))
       return new Response(null, { status: 405, headers: {Allow: "GET, HEAD"} });
     if (path === "/") return landing(request.method, current.file);
-    const target = [legacy,previous,beta5,current].find(item => path === "/" + item.file) || current;
+    const target = [legacy,previous,beta5,beta6,current].find(item => path === "/" + item.file) || current;
     const {file, size, part, etag} = target;
     if (path !== "/indir" && path !== "/" + file) return new Response(null, { status: 404 });
     const ifRange = request.headers.get("If-Range");
@@ -169,9 +174,9 @@ export default {
     if (range) headers["Content-Range"] = "bytes " + first + "-" + last + "/" + size;
     const init = { headers, status: range ? 206 : 200 };
     if (request.method === "HEAD") return new Response(null, init);
-    if (target===current) {
+    if (target.manifest) {
       const {readable,writable}=new FixedLengthStream(length);
-      ctx.waitUntil(transfer(first,last,writable).catch(()=>writable.abort().catch(()=>{})));
+      ctx.waitUntil(transfer(first,last,writable,target.manifest).catch(()=>writable.abort().catch(()=>{})));
       return new Response(readable,init);
     }
     const i = Math.floor(first / part);
