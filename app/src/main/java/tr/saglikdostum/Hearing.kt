@@ -33,7 +33,7 @@ object Hearing {
 
     /** RECORD_AUDIO permission must already be granted by the calling activity. */
     @SuppressLint("MissingPermission")
-    fun listen(silenceMs: Int, captions:Captions, level:(Float)->Unit, onSpeech: () -> Unit): FloatArray {
+    fun listen(silenceMs: Int?, captions:Captions, finished:()->Boolean, level:(Float)->Unit, onSpeech: () -> Unit): FloatArray {
         val id = generation
         if (id and 1L != 0L) return FloatArray(0)
         val mono = AudioFormat.CHANNEL_IN_MONO
@@ -46,10 +46,10 @@ object Hearing {
         )
         try {
             check(recorder.state == AudioRecord.STATE_INITIALIZED) { "Microphone unavailable" }
-            if (generation != id) return FloatArray(0)
+            if (generation != id || finished()) return FloatArray(0)
             recorder.startRecording()
             check(recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "Microphone busy" }
-            return capture(recorder, silenceMs, id, captions, level, onSpeech)
+            return capture(recorder, silenceMs, id, captions, finished, level, onSpeech)
         } finally {
             try {
                 if (recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING) recorder.stop()
@@ -59,10 +59,10 @@ object Hearing {
         }
     }
 
-    private fun capture(recorder: AudioRecord, silenceMs: Int, id: Long, captions:Captions, level:(Float)->Unit, onSpeech: () -> Unit): FloatArray {
+    private fun capture(recorder: AudioRecord, silenceMs: Int?, id: Long, captions:Captions, finished:()->Boolean, level:(Float)->Unit, onSpeech: () -> Unit): FloatArray {
         val raw = ShortArray(FRAME)
         val audio = FloatArray(MAX_SAMPLES)
-        val pauseSamples = silenceMs.coerceIn(500, 6000) * (RATE / 1000)
+        val pauseSamples = silenceMs?.coerceIn(500, 6000)?.times(RATE / 1000)
         var total = 0
         var offset = 0
         var start = -1
@@ -74,6 +74,16 @@ object Hearing {
         try {
             // Nonblocking reads let cancel() stop even when Android stops delivering audio.
             while (generation == id && total + FRAME <= MAX_SAMPLES) {
+                if (finished()) {
+                    // Dur is not cancellation. Preserve the recorded prefix for Whisper
+                    // if captions have not caught up. Pad short clips with silence.
+                    if (start < 0 || voiceFrames < 2 || generation != id) return FloatArray(0)
+                    for (i in 0 until offset) audio[total++] = raw[i] / 32768f
+                    return audio.copyOfRange(start,total).let { clip ->
+                        if (clip.size >= RATE) clip
+                        else clip.copyOf(RATE).also { clip.fill(0f) }
+                    }
+                }
                 val n = recorder.read(raw, offset, FRAME - offset, AudioRecord.READ_NON_BLOCKING)
                 check(n >= 0) { "AudioRecord read failed ($n)" }
                 if (n == 0) {
@@ -110,8 +120,11 @@ object Hearing {
                     noise = (noise * 0.95 + rms * 0.05).coerceIn(15.0, 240.0)
                 }
                 if (start < 0 && total >= WAIT_SAMPLES) break
+                if (start >= 0 && total - start >= RATE * 90 && pauseSamples==null) {
+                    throw InputError("90 saniye doldu. Daha kısa konuşun ve Dur’a dokunun.")
+                }
                 if (start >= 0 && lastVoice - start > RATE * 90) break
-                if (start >= 0 && total - lastVoice >= pauseSamples) {
+                if (pauseSamples!=null && start >= 0 && total - lastVoice >= pauseSamples) {
                     if (voiceFrames < 6 || generation != id) break
                     // Trim waiting time while keeping soft endings and enough input for Whisper.
                     val end = minOf(total, maxOf(start + RATE, lastVoice + RATE / 3))

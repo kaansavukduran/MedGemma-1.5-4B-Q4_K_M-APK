@@ -2,7 +2,7 @@
 
 ## [⬇ Sağlık Dostum APK’yı indir · 3,97 GB](https://saglik-dostum-apk.pages.dev/)
 
-**Android · 0.19.1 Beta 13**
+**Android · 0.20.0 Beta 14**
 
 Sayfada **APK’yı indir** düğmesine dokunun. Tek dosyada Gemma 3 4B IT Q4_K_M, görsel kodlayıcı, Türkçe konuşma tanıma ve Türkçe yapay sesler bulunur. GitHub hesabı gerekmez.
 
@@ -19,7 +19,8 @@ Xiaomi 11T için çevrimdışı Türkçe sesli ve yazılı yardımcı. Önceki s
 - Yazı alanındaki **+ → Galeriden seç** veya **Fotoğraf çek** ile dört fotoğrafa kadar ekleyin. Birlikte karşılaştırmak için sorunuzu yazıp **Gönder** düğmesine dokunun. Alternatif olarak **Dosya seç** ile tek bir belge seçin.
 - Şifresiz PDF’de her sayfada okunabilir metin varsa 128 KB’a kadar metin doğrudan kullanılır. Karma veya taranmış belgelerde ve bu sınır aşıldığında sayfalar sırayla görsel olarak özetlenir. Şema ve resim için tek sayfa seçin. Uzun belgeler çok zaman alabilir. **Tüm sayfaları oku** seçeneğini kapatıp **Önceki** ve **Sonraki** ile tek sayfa seçebilirsiniz. Küçük yazılar ve ayrıntılar kaybolabilir.
 - Dosya başına sınır 20 MB. UTF-8 TXT veya DOCX ve XLSX içinden alınan metin en fazla 128 KB olabilir. Word ana metni ve Excel hücrelerinin kayıtlı değerleri okunur. Karmaşık biçim, makrolar, grafikler ve formül hesaplama desteklenmez. Büyük belgeler bölümler halinde özetlenir.
-- **Konuş** düğmesine dokunun. Konuşurken ses seviyesi ve geçici metin görünür. Kısa bir sessizlikten sonra uygulama sorunun tamamını tekrar çözümler. Taslak değişebilir.
+- **Konuş** düğmesine dokunup sorunuzu söyleyin. Altta soldaki **İptal** kaydı göndermeden siler. Sağdaki **Dur** o anda görünen metni hemen gönderir. Yazı henüz belirmediyse telefon o ana kadarki sesi yazıya çevirir. Boş kayıt gönderilmez.
+- Kısa bir sessizlikten sonra otomatik yanıtlama açıktır. Düşünürken ara vermek için **Ayarlar → Ses ve diğer ayarlar → Sustuğumda otomatik gönder** anahtarını kapatıp **Kaydet ve konuş** seçeneğine dokunun. Konuşmaya başladıktan sonra 90 saniye içinde **Dur** düğmesine basın.
 - **Sorunuzu yazın** alanına dokunup yazın ve **Gönder** düğmesine basın. Mikrofon izni gerekmez.
 - **Sorunuz** bölümünde yanlış duyulan metni **Düzelt** ile değiştirip tekrar gönderebilirsiniz.
 - Qwen ve Huihui’de sol alttaki **Düşünme** anahtarı başlangıçta kapalıdır. Açıkken model yanıt öncesinde ek işlem yapabilir. Bu sırada **Düşünüyorum…** görünür. Bu seçenek süreyi uzatabilir ve doğruluk garantisi vermez. **Sesli oku** ayrı bir ayardır. Her iki seçim de uygulamayı yeniden açtığınızda korunur. Ek işlem 128 token ile sınırlıdır. Sınıra ulaşılırsa model aynı bağlamı kullanarak Türkçe yanıtını ayrı bir adımda oluşturur.
@@ -37,12 +38,12 @@ Android arayüz testindeki örnek metinlerle ana ekran, ek önizlemesi ve geçmi
 
 <img src="docs/screens/talk.png" width="30%" alt="Konuşma ve yazı alanı"> <img src="docs/screens/attachment.png" width="30%" alt="Metin dosyası önizlemesi"> <img src="docs/screens/history.png" width="30%" alt="Geçmiş">
 
-[Asistan ayarları](docs/screens/assistant.png) · [Model seçimi ekranı](docs/screens/models.png)
+[Dur ve İptal düğmeleri](docs/screens/listening.png) · [Asistan ayarları](docs/screens/assistant.png) · [Model seçimi ekranı](docs/screens/models.png)
 
 ## İlk kurulum
 
 1. İndirmeden önce yaklaşık 14 GB boş alan ayırın. Android’in geçici kurulum alanı ihtiyacı cihaza göre değişebilir.
-2. **Saglik-Dostum-0.19.1-beta.13-arm64-v8a.apk** dosyasını indirin ve Android’de açıp **Yükle** veya **Güncelle** seçeneğine dokunun. Android kurulum izni isterse yalnızca kullandığınız dosya yöneticisine geçici izin verin. Güvenlik taramasını kapatmayın. Kurulum bitince geçici izni geri alın.
+2. **Saglik-Dostum-0.20.0-beta.14-arm64-v8a.apk** dosyasını indirin ve Android’de açıp **Yükle** veya **Güncelle** seçeneğine dokunun. Android kurulum izni isterse yalnızca kullandığınız dosya yöneticisine geçici izin verin. Güvenlik taramasını kapatmayın. Kurulum bitince geçici izni geri alın.
 3. **Sağlık Dostum** uygulamasını açın. [Kullanım koşullarını](https://gemma.ai/resources/terms) okuyun. Kabul ediyorsanız **Kabul et ve başla** seçeneğine dokunun. Hazırlık otomatik tamamlanır. İlk kez **Konuş** düğmesine dokunduğunuzda mikrofon için **Uygulamayı kullanırken** seçeneğini seçin.
 4. **Konuş** düğmesine bir defa dokunun, kısa sesten sonra “Bir hafta sonu gezisi planlar mısın?” diye sorun ve bekleyin. Yanıt otomatik okunur. **Durdur** ve **Tekrar dinle** ses kontrolleridir. Ayarlar için sağ üstteki ayar simgesine dokunun.
 
@@ -50,7 +51,7 @@ APK başka bir cihazdan kabloyla aktarılabilir. İlk açılış dahil internet 
 
 ## Paketin içeriği
 
-Canlı taslak için Vosk Türkçe küçük model paket içinde gelir. Taslak yapay zekâya gönderilmez. Soruyu Whisper Base yeniden çözümler. Unsloth Gemma 3 4B IT Q4_K_M, F16 görsel kodlayıcı, Whisper Base, Seslen ve DFKI ses modelleri ilk açılışta cihaz üzerinde SHA-256 ile denetlenir. Yeni modeller doğrulandıktan sonra Beta 10’un MedGemma ve görsel kodlayıcı kopyaları silinir. Varsa Qwen ve Huihui dosyaları korunur. Seslen veya DFKI bir ses parçasını dört saniyede hazırlayamazsa daha mekanik bir yedek ses olan eSpeak NG tr+m3 devreye girer. Geciken ses ayrıca oynatılmaz. Bu paket kişisel ve ticari olmayan kullanım içindir.
+Canlı taslak için Vosk Türkçe küçük model paket içinde gelir. Dur düğmesi ekranda görünen metni gönderir. Otomatik gönderimde ve henüz metin yoksa Whisper Base ses kaydını çözümler. Unsloth Gemma 3 4B IT Q4_K_M, F16 görsel kodlayıcı, Whisper Base, Seslen ve DFKI ses modelleri ilk açılışta cihaz üzerinde SHA-256 ile denetlenir. Yeni modeller doğrulandıktan sonra Beta 10’un MedGemma ve görsel kodlayıcı kopyaları silinir. Varsa Qwen ve Huihui dosyaları korunur. Seslen veya DFKI bir ses parçasını dört saniyede hazırlayamazsa daha mekanik bir yedek ses olan eSpeak NG tr+m3 devreye girer. Geciken ses ayrıca oynatılmaz. Bu paket kişisel ve ticari olmayan kullanım içindir.
 
 ## Gizlilik
 

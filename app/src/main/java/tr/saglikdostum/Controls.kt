@@ -213,7 +213,9 @@ fun TalkScreen(s:Session, listen:()->Unit) {
                         s.mode==Mode.RECORD -> "Konuşmaya devam edin."
                         else -> "Şimdi konuşabilirsiniz."
                     },22,White,true,true)
-                    if(listening) Label("Sustuğunuzda yanıtlayacağım.",17,Muted,center=true,modifier=Modifier.padding(top=12.dp))
+                    if(listening) Label(if(s.sendOnSilence) "Dur’a dokunun veya kısa bir ara verin."
+                        else "Göndermek için Dur’a dokunun.\nKayıt süresi en fazla 90 saniye.",
+                        17,Muted,center=true,modifier=Modifier.padding(top=12.dp))
                 }
                 s.question.isNotEmpty() -> {
                     if(s.prior.isNotEmpty() && !busy) {
@@ -296,7 +298,8 @@ fun TalkScreen(s:Session, listen:()->Unit) {
             else -> "Konuş"
         }
         val enabled=!s.reading && (!sendMode || ((s.draft.isNotBlank() || file!=null) && s.draft.length<=6000))
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if(!enabled || busy) Panel else Orange)
+        if(listening) RecordingControls(onCancel=s::stop,onFinish=s::finishSpeaking)
+        else Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if(!enabled || busy) Panel else Orange)
             .combinedClickable(enabled=enabled,role=Role.Button,
                 onLongClick=if(!busy && !writing) ({ dismiss();s.openSetup() }) else null,
                 onLongClickLabel="Ayarlar",
@@ -335,5 +338,31 @@ private fun RowScope.QuickSwitch(title:String,detail:String,checked:Boolean,chan
             Label(detail,13,Muted)
         }
         Switch(checked=checked,onCheckedChange=null)
+    }
+}
+
+@Composable
+private fun RecordingControls(onCancel:()->Unit,onFinish:()->Unit) {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+        @Composable fun RowScope.action(title:String,finish:Boolean,click:()->Unit) {
+            val hint=if(finish) "Kaydı bitir ve soruyu gönder" else "Kaydı göndermeden sil"
+            Row(Modifier.weight(1f).fillMaxHeight().heightIn(min=76.dp)
+                .clip(RoundedCornerShape(16.dp)).background(if(finish) Orange else Panel)
+                .clickable(role=Role.Button,onClickLabel=hint,onClick=click).padding(horizontal=6.dp,vertical=10.dp),
+                horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically) {
+                if(finish) SoundSymbol(Mode.PLAY,Modifier.size(28.dp))
+                else Canvas(Modifier.size(26.dp)) {
+                    val d=size.width*.31f
+                    for(sign in listOf(-1f,1f)) {
+                        val delta=Offset(d,sign*d)
+                        drawLine(White,center-delta,center+delta,2.7.dp.toPx(),StrokeCap.Round)
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                Label(title,23,White,true,true)
+            }
+        }
+        action("İptal",false,onCancel)
+        action("Dur",true,onFinish)
     }
 }

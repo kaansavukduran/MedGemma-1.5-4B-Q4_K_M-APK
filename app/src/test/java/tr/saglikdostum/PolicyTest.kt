@@ -5,6 +5,20 @@ import org.junit.Test
 import java.io.File
 
 class PolicyTest {
+    @Test fun finishSnapshotIsFrozenAndWhisperIsTheFallback() {
+        val live=Dictation()
+        live.finish("Görünen soru")
+        live.finish("Sonradan gelen metin")
+        assertTrue(live.finished)
+        assertEquals("Görünen soru",live.question { error("no second transcription") })
+        val early=Dictation()
+        early.finish("")
+        assertEquals("Kısa kayıt",early.question { "Kısa kayıt" })
+        val automatic=Dictation()
+        assertFalse(automatic.finished)
+        assertEquals("Tam cümle",automatic.question { "Tam cümle" })
+    }
+
     @Test fun thinkingInstructionNeverReachesStreamOrPlayback() {
         val echo="İlk soruma sadece kısa Türkçe cevabı yaz. Cevap: İlk soruma sadece kısa Türkçe cevabı yaz."
         for(n in 1..echo.length) assertEquals("",Answers.partial(echo.take(n)))

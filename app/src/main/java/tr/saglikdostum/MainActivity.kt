@@ -205,8 +205,15 @@ private fun Setup(s:Session,mic:Boolean,request:()->Unit,permissions:()->Unit) {
             Copy("Önceki kayıtları Geçmiş ekranından silebilirsiniz.")
             Copy("Konuşma hızı · %${s.speed}")
             Slider(s.speed.toFloat(),{s.speed=it.toInt()},valueRange=70f..120f,steps=9,enabled=unlocked,modifier=Modifier.semantics { contentDescription="Konuşma hızı";stateDescription="Yüzde ${s.speed}" })
-            Copy("Sessizlik süresi · ${s.pause/1000f} saniye")
-            Slider(s.pause.toFloat(),{s.pause=it.toInt()},valueRange=1500f..5000f,steps=6,enabled=unlocked,modifier=Modifier.semantics { contentDescription="Sessizlik süresi";stateDescription="${s.pause} milisaniye" })
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { Copy("Sustuğumda otomatik gönder") }
+                Switch(s.sendOnSilence,{s.sendOnSilence=it},enabled=unlocked,
+                    modifier=Modifier.semantics { contentDescription="Sustuğumda otomatik gönder" })
+            }
+            if(s.sendOnSilence) {
+                Copy("Sessizlik süresi · ${s.pause/1000f} saniye")
+                Slider(s.pause.toFloat(),{s.pause=it.toInt()},valueRange=1500f..5000f,steps=6,enabled=unlocked,modifier=Modifier.semantics { contentDescription="Sessizlik süresi";stateDescription="${s.pause} milisaniye" })
+            } else Copy("Konuşmaya başladıktan sonra 90 saniye içinde Dur’a dokunun. İptal kaydı siler.")
             Action("Yeni sohbet",enabled=unlocked) { s.forget();s.save() }
             if(s.hasModel) Action("Kaydet ve konuş",true,unlocked,s::save)
             Action("Kullanım koşulları") { legal=true }

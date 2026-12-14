@@ -102,6 +102,15 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
     private var working by mutableStateOf(false)
     var mode by mutableStateOf(Mode.READY)
     var draft by mutableStateOf("")
+    internal var microphone:Microphone=PhoneMicrophone
+    private var dictation:Dictation?=null
+    fun finishSpeaking() {
+        if(!working || (mode!=Mode.RECORD && mode!=Mode.WAIT)) return
+        val request=dictation ?: return
+        request.finish(preview)
+        mode=Mode.DECODE
+        level=0f
+    }
     var preview by mutableStateOf("")
     var previewFailed by mutableStateOf(false)
     var level by mutableFloatStateOf(0f)
@@ -188,6 +197,7 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
     var notice by mutableStateOf("")
     var progress by mutableIntStateOf(-1)
     var speed by mutableIntStateOf(prefs.getInt("speed",90))
+    var sendOnSilence by mutableStateOf(prefs.getBoolean("sendOnSilence",true))
     var pause by mutableIntStateOf(prefs.getInt("pause",2500))
     var window by mutableIntStateOf(if(prefs.getInt("window",8192)==16384) 16384 else 8192)
     var creativity by mutableFloatStateOf(prefs.getFloat("temperature",0.3f).coerceIn(0f,1.2f))
@@ -231,7 +241,7 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
     var latency by mutableLongStateOf(0)
     val active get()=working || reading
     fun save() {
-        prefs.edit().putInt("speed",speed).putInt("pause",pause).putInt("window",window)
+        prefs.edit().putInt("speed",speed).putInt("pause",pause).putBoolean("sendOnSilence",sendOnSilence).putInt("window",window)
             .putInt("cores",cores).putInt("reply",length.ordinal).putFloat("temperature",creativity)
             .putString("speaker",speaker.name).putBoolean("keep",keep).putBoolean("done",hasModel).apply()
         executor.execute { clearPcm() }
@@ -248,6 +258,7 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
     }
     fun stop() {
         id++
+        dictation=null
         reading=false
         if(working) {
             working=false
@@ -331,7 +342,10 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
         var unavailable=false
         var readyToSpeak=false
         val ratio=speed/100f
-        val delayMs=pause
+        val delayMs=if(sendOnSilence) pause else null
+        val recording=if(voiceInput) Dictation() else null
+        dictation=recording
+        val mic=microphone
         val responseSize=length
         val contextSize=window
         val temperature=creativity
@@ -389,20 +403,20 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
                         val question=typed ?: run {
                             if(audible) { executorBeep();Thread.sleep(180) }
                             checkTurn()
-                            Hearing.reset()
-                            checkTurn()
-                            val captions=Captions(app,{ partial ->
-                                update { if(mode==Mode.RECORD) preview=partial }
-                            },{ update { previewFailed=true } })
+                            val request=checkNotNull(recording)
                             val data=try {
-                                Hearing.listen(delayMs,captions,{ value -> update { level=value } }) {
-                                    update { mode=Mode.RECORD }
-                                }
-                            } finally { releaseFocus(turn);captions.finish() }
+                                mic.record(app,delayMs,request,::valid,
+                                    { text -> update { if(mode==Mode.RECORD && !request.finished) preview=text } },
+                                    { update { if(!request.finished) previewFailed=true } },
+                                    { value -> update { if(!request.finished) level=value } },
+                                    { update { if(mode==Mode.WAIT && !request.finished) mode=Mode.RECORD } })
+                            } finally { releaseFocus(turn) }
                             try {
                                 checkTurn()
-                                update { mode=Mode.DECODE;level=0f }
-                                if(data.isEmpty()) "" else Hearing.transcribe(Model.SPEECH.path(app).path,data)
+                                update { mode=Mode.DECODE;level=0f;dictation=null }
+                                request.question {
+                                    if(data.isEmpty()) "" else Hearing.transcribe(Model.SPEECH.path(app).path,data)
+                                }
                             } finally { data.fill(0f) }
                         }
                         checkTurn()
@@ -477,7 +491,7 @@ class Session(private val app:Application,private val out:SpeechOutput):AndroidV
                 if(valid() && read && !readyToSpeak && !test && !again) runCatching { say("İşlemi tamamlayamadım. Lütfen tekrar deneyin.") }
             } finally {
                 update {
-                    stream="";step="";working=false
+                    stream="";step="";working=false;dictation=null
                     releaseFocus()
                     preview="";level=0f
                     mode=when {

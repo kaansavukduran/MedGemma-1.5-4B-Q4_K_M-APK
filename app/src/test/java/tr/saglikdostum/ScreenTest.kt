@@ -135,10 +135,78 @@ class ScreenTest {
         rule.onNodeWithText("Sesi dene").performScrollTo().assertIsDisplayed()
     }
 
+    private fun startDictation(s:Session,words:String) {
+        rule.runOnIdle {
+            s.keep=false
+            if(s.autoRead) s.toggleRead()
+            s.microphone=Microphone { _,_,request,valid,caption,_,_,speech ->
+                speech()
+                caption(words)
+                for(n in 1..2500) {
+                    if(request.finished || !valid()) break
+                    Thread.sleep(4)
+                }
+                caption("gecikmiş altyazı")
+                FloatArray(0)
+            }
+            s.begin()
+        }
+        rule.waitUntil(5000) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            s.mode==Mode.RECORD && s.preview==words
+        }
+    }
+
+    @Test fun finishSendsOnlyVisibleWordsAndCancelDiscards() {
+        val s=prepared()
+        startDictation(s,"Yardım")
+        val cancel=rule.onNodeWithText("İptal").assertIsDisplayed()
+        val finish=rule.onNodeWithText("Dur").assertIsDisplayed()
+        val left=cancel.fetchSemanticsNode().boundsInRoot
+        val right=finish.fetchSemanticsNode().boundsInRoot
+        Assert.assertTrue(left.right<right.left && left.top==right.top && left.height==right.height)
+        finish.performClick()
+        drain(s)
+        rule.onNodeWithText("Dur").assertDoesNotExist()
+        rule.onNodeWithText(Answers.help).assertIsDisplayed()
+        rule.runOnIdle {
+            Assert.assertEquals("Yardım",s.question)
+            Assert.assertTrue(s.prior.isEmpty())
+        }
+        startDictation(s,"Bu soruyu gönderme")
+        rule.onNodeWithText("İptal").performClick()
+        rule.runOnIdle {
+            Assert.assertEquals(Mode.READY,s.mode)
+            Assert.assertTrue(s.preview.isEmpty())
+            Assert.assertEquals("Yardım",s.question)
+            Assert.assertEquals(Answers.help,s.answer)
+            Assert.assertTrue(s.prior.isEmpty())
+        }
+    }
+
+    @Test fun emptyRecordingNeverSubmitsAndManualModePersists() {
+        val s=prepared()
+        rule.onNodeWithContentDescription("Ayarlar").performClick()
+        rule.onNodeWithText("Ses ve diğer ayarlar").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("Sustuğumda otomatik gönder").performScrollTo()
+            .assertIsOn().performClick().assertIsOff()
+        rule.onNodeWithContentDescription("Sessizlik süresi").assertDoesNotExist()
+        rule.onNodeWithText("Kaydet ve konuş").performScrollTo().performClick()
+        rule.runOnIdle { Assert.assertFalse(Session(s.getApplication()).sendOnSilence) }
+        startDictation(s,"")
+        rule.onNodeWithText("Dur").performClick()
+        drain(s)
+        rule.runOnIdle {
+            Assert.assertEquals(Answers.retry,s.notice)
+            Assert.assertEquals("",s.answer)
+            Assert.assertTrue(s.prior.isEmpty())
+        }
+    }
+
     @Test fun previewAndEditing() {
         val s=prepared()
-        rule.runOnIdle { s.preview="uyku neden";s.mode=Mode.RECORD }
-        rule.onNodeWithText("uyku neden").assertIsDisplayed()
+        rule.runOnIdle { s.preview="uyku neden önemlidir";s.mode=Mode.RECORD }
+        rule.onNodeWithText("uyku neden önemlidir").assertIsDisplayed()
         for(level in listOf(.02f,.16f,.37f,.58f,.15f,.8f,.24f,.07f,.16f,.34f,.46f,.26f,.71f,.52f,.3f,.19f,.26f,.07f,.05f,.42f,.53f,.28f,.1f)) {
             rule.runOnIdle { s.level=level }
         }

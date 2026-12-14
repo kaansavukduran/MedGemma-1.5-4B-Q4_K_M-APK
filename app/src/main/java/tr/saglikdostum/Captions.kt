@@ -7,7 +7,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.zip.ZipInputStream
 
-/** A draft for display only. Never used for generation or spoken in place of a reply. */
+/** Live text. Dur explicitly submits the visible snapshot. Automatic submission uses Whisper. */
 class Captions(context:Context, private val text:(String)->Unit, private val unavailable:()->Unit) {
     private external fun open(dir:String):Long
     private external fun feed(handle:Long, samples:ShortArray):ByteArray?
