@@ -1,5 +1,14 @@
 # Sağlık Dostum doğrulaması
 
+## 0.20.0-beta.14
+
+- Android ARM64, sürüm kodu 200, 3.973.060.516 bayt. APK v2 sertifikası Beta 13 ile aynı. SHA-256 `79577549f96c729cc98c0979599f914e9581dec24f9907f0bba73e543f56dc4d`. Uygulamada internet izni yok.
+- 14 JVM ve 22 Robolectric testi geçti. Deneme mikrofonuyla Dur’a dokunulduğunda görünen “Yardım” metni değişmeden gönderildi ve yerel yanıt görüntülendi. Sonradan gelen altyazı yok sayıldı. İptal önceki yanıtı korudu. Boş kayıt ve sessizlik ayarının kaydedilmesi de denendi.
+- Linux’ta Android ses girişinin yerine kaydedilmiş Türkçe ses örneği verilerek uygulamanın kayıt döngüsü ve Whisper JNI sınandı. Dur sonrası Whisper “Türkiye'nin başkenti Ankara'dır.” metnini döndürdü. İptal sıfır ses örneği döndürdü. Sessizliğe göre bitirme açıkken otomatik durdu, kapalıyken üç saniye sessizlikten sonra Dur’a kadar kayıtta kaldı.
+- [Android 11 emülatör testi](https://github.com/kaansavukduran/MedGemma-1.5-4B-Q4_K_M-APK/actions/runs/49332553044) internet kapalıyken Beta 13 üzerinden güncellemeyi, sohbeti ve ses ayarını korumayı, otomatik okumayı ve temiz kurulumu doğruladı. Konuş ekranında İptal solda ve Dur sağda bulundu. İptal ile ana ekrana geri dönüldü.
+- Cloudflare indirme sayfasındaki düğmeyle mobil Chromium görünümünden indirilen APK’nın adı, boyutu ve özeti eşleşti. Beta 13 dosya bağlantısı da kontrol edildi.
+- Fiziksel Xiaomi 11T’de mikrofonla konuşma denenmedi. Dur anındaki canlı metin son söylenen kelimeyi henüz içermeyebilir.
+
 ## 0.19.1-beta.13
 
 - Android 9+ ARM64 için tek dosya 3.973.044.132 bayt, sürüm kodu 191. SHA-256 `543fa87901bdd4ee4fa40e7f44f92408738dce0322fdae2458870eb2f9ab31f0`. APK v2 imzası ve Beta 11 ile aynı sertifika doğrulandı. İnternet izni yok. GGUF üstbilgisi, model ve ses dosyalarının özetleri kontrol edildi.
